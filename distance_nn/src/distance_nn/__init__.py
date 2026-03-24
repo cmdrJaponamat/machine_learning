@@ -8,4 +8,5 @@ __all__ = [
     "train",
     "utils",
     "visualize",
+    "web_app",
 ]

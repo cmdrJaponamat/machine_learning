@@ -3,7 +3,7 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from config import DATA_CONFIG, MODEL_CONFIG, TRAIN_CONFIG, VISUALIZATION_CONFIG
-from distance_nn.data_gen import main as generate_data
+from distance_nn.data_gen import generate_dataset, save_dataset
 from distance_nn.evaluate import compute_metrics
 from distance_nn.model import DistanceMLP
 from distance_nn.utils import dataframe_to_tensors, ensure_parent, load_dataframe, save_json
@@ -14,12 +14,12 @@ def formula_baseline(features: torch.Tensor) -> torch.Tensor:
     return torch.sqrt(torch.sum(deltas * deltas, dim=1, keepdim=True))
 
 
-def build_model() -> DistanceMLP:
+def build_model(model_config: dict) -> DistanceMLP:
     return DistanceMLP(
-        input_size=MODEL_CONFIG["input_size"],
-        hidden_layers=MODEL_CONFIG["hidden_layers"],
-        output_size=MODEL_CONFIG["output_size"],
-        activation=MODEL_CONFIG["activation"],
+        input_size=model_config["input_size"],
+        hidden_layers=model_config["hidden_layers"],
+        output_size=model_config["output_size"],
+        activation=model_config["activation"],
     )
 
 
@@ -52,16 +52,61 @@ def train_torch_model(
     return model, losses
 
 
-def ensure_datasets() -> None:
-    if not DATA_CONFIG["train_path"].exists() or not DATA_CONFIG["test_path"].exists():
-        generate_data()
+def ensure_datasets(data_config: dict, regenerate: bool = False) -> None:
+    train_path = data_config["train_path"]
+    test_path = data_config["test_path"]
+    if regenerate or not train_path.exists() or not test_path.exists():
+        train_df = generate_dataset(
+            samples=data_config["train_samples"],
+            coord_min=data_config["coord_min"],
+            coord_max=data_config["coord_max"],
+            seed=data_config["seed"],
+        )
+        test_df = generate_dataset(
+            samples=data_config["test_samples"],
+            coord_min=data_config["coord_min"],
+            coord_max=data_config["coord_max"],
+            seed=data_config["seed"] + 1,
+        )
+        save_dataset(train_df, train_path)
+        save_dataset(test_df, test_path)
 
 
-def run_training(train_config: dict, persist_artifacts: bool = True) -> dict:
-    ensure_datasets()
+def build_chart_data(predictions: torch.Tensor, targets: torch.Tensor, losses: list[float]) -> dict:
+    flat_predictions = predictions.squeeze(1)
+    flat_targets = targets.squeeze(1)
+    scatter_limit = min(200, len(flat_targets))
+    scatter = [
+        {
+            "true": float(flat_targets[index].item()),
+            "pred": float(flat_predictions[index].item()),
+        }
+        for index in range(scatter_limit)
+    ]
+    errors = torch.abs(flat_predictions - flat_targets)
+    error_limit = min(300, len(errors))
+    error_values = [float(errors[index].item()) for index in range(error_limit)]
+    return {
+        "losses": losses,
+        "scatter": scatter,
+        "errors": error_values,
+    }
 
-    train_df = load_dataframe(DATA_CONFIG["train_path"])
-    test_df = load_dataframe(DATA_CONFIG["test_path"])
+
+def run_training(
+    train_config: dict,
+    model_config: dict | None = None,
+    data_config: dict | None = None,
+    persist_artifacts: bool = True,
+    regenerate_data: bool = False,
+) -> dict:
+    current_model_config = model_config or MODEL_CONFIG
+    current_data_config = data_config or DATA_CONFIG
+
+    ensure_datasets(current_data_config, regenerate=regenerate_data)
+
+    train_df = load_dataframe(current_data_config["train_path"])
+    test_df = load_dataframe(current_data_config["test_path"])
 
     train_features, train_targets = dataframe_to_tensors(train_df)
     test_features, test_targets = dataframe_to_tensors(test_df)
@@ -75,16 +120,16 @@ def run_training(train_config: dict, persist_artifacts: bool = True) -> dict:
         metrics["test_metrics"] = compute_metrics(predictions, test_targets)
         losses: list[float] = []
     elif method == "linear":
-        model = nn.Linear(MODEL_CONFIG["input_size"], MODEL_CONFIG["output_size"])
+        model = nn.Linear(current_model_config["input_size"], current_model_config["output_size"])
         model, losses = train_torch_model(model, train_features, train_targets, train_config)
         model.eval()
         with torch.no_grad():
             predictions = model(test_features)
         metrics["method"] = "linear"
         metrics["model_config"] = {
-            "input_size": MODEL_CONFIG["input_size"],
+            "input_size": current_model_config["input_size"],
             "hidden_layers": [],
-            "output_size": MODEL_CONFIG["output_size"],
+            "output_size": current_model_config["output_size"],
             "activation": "none",
         }
         metrics["train_config"] = {
@@ -97,12 +142,12 @@ def run_training(train_config: dict, persist_artifacts: bool = True) -> dict:
             ensure_parent(train_config["model_path"])
             torch.save(model.state_dict(), train_config["model_path"])
     elif method == "mlp":
-        model, losses = train_torch_model(build_model(), train_features, train_targets, train_config)
+        model, losses = train_torch_model(build_model(current_model_config), train_features, train_targets, train_config)
         model.eval()
         with torch.no_grad():
             predictions = model(test_features)
         metrics["method"] = "mlp"
-        metrics["model_config"] = MODEL_CONFIG
+        metrics["model_config"] = current_model_config
         metrics["train_config"] = {
             key: value for key, value in train_config.items() if key not in {"model_path", "metrics_path"}
         }
@@ -116,6 +161,13 @@ def run_training(train_config: dict, persist_artifacts: bool = True) -> dict:
         raise ValueError(f"Unsupported method: {method}")
 
     metrics["visualization_paths"] = {key: str(value) for key, value in VISUALIZATION_CONFIG.items()}
+    metrics["data_config"] = {
+        "train_samples": current_data_config["train_samples"],
+        "test_samples": current_data_config["test_samples"],
+        "coord_min": current_data_config["coord_min"],
+        "coord_max": current_data_config["coord_max"],
+        "seed": current_data_config["seed"],
+    }
     metrics["prediction_preview"] = [
         {
             "true": float(test_targets[index].item()),
@@ -124,6 +176,7 @@ def run_training(train_config: dict, persist_artifacts: bool = True) -> dict:
         }
         for index in range(min(10, len(test_targets)))
     ]
+    metrics["chart_data"] = build_chart_data(predictions, test_targets, losses)
 
     if persist_artifacts:
         save_json(train_config["metrics_path"], metrics)

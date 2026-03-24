@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distance NN Lab</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Distance NN Lab</p>
+        <h1>Веб-обертка для обучения сети на расстоянии между 3D-точками</h1>
+        <p class="lead">Настраивай метод, архитектуру, функцию активации и сразу смотри метрики, обучение и ошибки.</p>
+      </div>
+      <div class="hero-card">
+        <div class="hero-stat">
+          <span>Методы</span>
+          <strong>formula / linear / mlp</strong>
+        </div>
+        <div class="hero-stat">
+          <span>Графики</span>
+          <strong>loss / scatter / errors</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <form id="train-form" class="panel controls">
+        <h2>Настройки обучения</h2>
+
+        <label>Метод
+          <select name="method" id="method">
+            <option value="formula">formula</option>
+            <option value="linear">linear</option>
+            <option value="mlp" selected>mlp</option>
+          </select>
+        </label>
+
+        <label>Скрытые слои через запятую
+          <input type="text" name="hidden_layers" id="hidden_layers" value="32,32">
+        </label>
+
+        <label>Функция активации
+          <select name="activation" id="activation">
+            <option value="relu" selected>relu</option>
+            <option value="tanh">tanh</option>
+            <option value="sigmoid">sigmoid</option>
+          </select>
+        </label>
+
+        <div class="two-col">
+          <label>Эпохи
+            <input type="number" name="epochs" id="epochs" value="200" min="1">
+          </label>
+          <label>Batch size
+            <input type="number" name="batch_size" id="batch_size" value="64" min="1">
+          </label>
+        </div>
+
+        <div class="two-col">
+          <label>Learning rate
+            <input type="number" step="0.0001" name="learning_rate" id="learning_rate" value="0.001" min="0.0001">
+          </label>
+          <label>Train samples
+            <input type="number" name="train_samples" id="train_samples" value="5000" min="100">
+          </label>
+        </div>
+
+        <div class="two-col">
+          <label>Test samples
+            <input type="number" name="test_samples" id="test_samples" value="1000" min="100">
+          </label>
+          <label>Перегенерировать данные
+            <select name="regenerate_data" id="regenerate_data">
+              <option value="true" selected>Да</option>
+              <option value="false">Нет</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="two-col">
+          <label>Минимум координат
+            <input type="number" step="0.5" name="coord_min" id="coord_min" value="-10">
+          </label>
+          <label>Максимум координат
+            <input type="number" step="0.5" name="coord_max" id="coord_max" value="10">
+          </label>
+        </div>
+
+        <button type="submit" class="primary">Запустить обучение</button>
+        <p id="status" class="status">Ожидание запуска.</p>
+      </form>
+
+      <section class="panel">
+        <h2>Метрики</h2>
+        <div id="metrics" class="metrics-grid"></div>
+      </section>
+    </section>
+
+    <section class="grid">
+      <section class="panel">
+        <h2>Кривая обучения</h2>
+        <svg id="loss-chart" class="chart" viewBox="0 0 520 280"></svg>
+      </section>
+      <section class="panel">
+        <h2>Истинное vs предсказанное</h2>
+        <svg id="scatter-chart" class="chart" viewBox="0 0 520 280"></svg>
+      </section>
+    </section>
+
+    <section class="grid">
+      <section class="panel">
+        <h2>Гистограмма ошибок</h2>
+        <svg id="error-chart" class="chart" viewBox="0 0 520 280"></svg>
+      </section>
+      <section class="panel">
+        <h2>Ручной прогноз</h2>
+        <form id="predict-form" class="predict-form">
+          <div class="point-block">
+            <h3>Точка 1</h3>
+            <div class="three-col">
+              <input type="number" step="0.1" id="p1x" value="0">
+              <input type="number" step="0.1" id="p1y" value="0">
+              <input type="number" step="0.1" id="p1z" value="0">
+            </div>
+          </div>
+          <div class="point-block">
+            <h3>Точка 2</h3>
+            <div class="three-col">
+              <input type="number" step="0.1" id="p2x" value="1">
+              <input type="number" step="0.1" id="p2y" value="2">
+              <input type="number" step="0.1" id="p2z" value="2">
+            </div>
+          </div>
+          <button type="submit" class="secondary">Сделать прогноз</button>
+          <p id="predict-result" class="status">Сначала обучи или загрузи модель.</p>
+        </form>
+      </section>
+    </section>
+
+    <section class="panel">
+      <h2>Примеры предсказаний</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Истина</th>
+              <th>Прогноз</th>
+              <th>Ошибка</th>
+            </tr>
+          </thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

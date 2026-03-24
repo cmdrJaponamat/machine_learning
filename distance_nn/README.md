@@ -30,6 +30,7 @@ python -m distance_nn.compare
 python -m distance_nn.demo
 python -m distance_nn.predict --point1 0 0 0 --point2 1 2 2
 python -m distance_nn.visualize
+uvicorn distance_nn.web_app:app --reload
 ```
 
 ## Что можно менять
