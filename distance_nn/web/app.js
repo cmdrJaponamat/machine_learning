@@ -25,6 +25,7 @@ const presets = {
     learning_rate: 0.001,
     train_samples: 3000,
     test_samples: 700,
+    normalize_features: "false",
   },
   fast: {
     method: "mlp",
@@ -35,6 +36,7 @@ const presets = {
     learning_rate: 0.001,
     train_samples: 1200,
     test_samples: 300,
+    normalize_features: "false",
   },
   accurate: {
     method: "mlp",
@@ -45,6 +47,7 @@ const presets = {
     learning_rate: 0.0008,
     train_samples: 6000,
     test_samples: 1200,
+    normalize_features: "true",
   },
   linear: {
     method: "linear",
@@ -55,6 +58,7 @@ const presets = {
     learning_rate: 0.001,
     train_samples: 3000,
     test_samples: 700,
+    normalize_features: "false",
   },
 };
 
@@ -309,6 +313,7 @@ function buildPayload() {
     coord_min: Number(document.getElementById("coord_min").value),
     coord_max: Number(document.getElementById("coord_max").value),
     regenerate_data: document.getElementById("regenerate_data").value === "true",
+    normalize_features: document.getElementById("normalize_features").value === "true",
   };
 }
 
@@ -323,6 +328,7 @@ function applyPreset() {
   setFieldValue("learning_rate", preset.learning_rate);
   setFieldValue("train_samples", preset.train_samples);
   setFieldValue("test_samples", preset.test_samples);
+  setFieldValue("normalize_features", preset.normalize_features);
   toggleMlpFields();
 }
 
@@ -396,7 +402,7 @@ async function predict(event) {
     predictResultEl.textContent = data.error;
     return;
   }
-  predictResultEl.textContent = `Предсказанное расстояние: ${data.prediction.toFixed(6)}`;
+  predictResultEl.textContent = `Прогноз: ${data.prediction.toFixed(6)} | Точное: ${data.exact_distance.toFixed(6)} | Ошибка: ${data.absolute_error.toFixed(6)}`;
 }
 
 function seedCharts() {

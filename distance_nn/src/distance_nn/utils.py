@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -32,3 +33,18 @@ def save_json(path: Path, payload: dict) -> None:
 def load_json(path: Path) -> dict:
     with path.open("r", encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def exact_distance(point1: list[float], point2: list[float]) -> float:
+    return math.sqrt(sum((left - right) ** 2 for left, right in zip(point1, point2)))
+
+
+def fit_normalization(features: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    mean = features.mean(dim=0, keepdim=True)
+    std = features.std(dim=0, keepdim=True, unbiased=False)
+    std = torch.where(std < 1e-8, torch.ones_like(std), std)
+    return mean, std
+
+
+def apply_normalization(features: torch.Tensor, mean: torch.Tensor, std: torch.Tensor) -> torch.Tensor:
+    return (features - mean) / std

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from config import DATA_CONFIG, MODEL_CONFIG, TRAIN_CONFIG
 from distance_nn.predict import load_model
 from distance_nn.train import run_training
+from distance_nn.utils import apply_normalization, exact_distance
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -30,6 +31,7 @@ class TrainRequest(BaseModel):
     coord_min: float = -10.0
     coord_max: float = 10.0
     regenerate_data: bool = True
+    normalize_features: bool = False
 
 
 class PredictRequest(BaseModel):
@@ -43,6 +45,7 @@ def build_configs(payload: TrainRequest) -> tuple[dict, dict, dict]:
     train_config["epochs"] = payload.epochs
     train_config["learning_rate"] = payload.learning_rate
     train_config["batch_size"] = payload.batch_size
+    train_config["normalize_features"] = payload.normalize_features
 
     model_config = deepcopy(MODEL_CONFIG)
     model_config["hidden_layers"] = payload.hidden_layers if payload.method == "mlp" else []
@@ -69,6 +72,7 @@ def defaults() -> dict:
             "epochs": TRAIN_CONFIG["epochs"],
             "learning_rate": TRAIN_CONFIG["learning_rate"],
             "batch_size": TRAIN_CONFIG["batch_size"],
+            "normalize_features": False,
         },
         "model_config": {
             "hidden_layers": MODEL_CONFIG["hidden_layers"],
@@ -133,9 +137,19 @@ def predict_endpoint(payload: PredictRequest) -> dict:
 
     features = torch.tensor([payload.point1 + payload.point2], dtype=torch.float32)
     try:
-        model = load_model()
+        model, metrics = load_model()
     except Exception as exc:
         return {"error": str(exc)}
+    normalization = metrics.get("normalization", {})
+    if normalization.get("enabled") and normalization.get("stats"):
+        mean = torch.tensor([normalization["stats"]["mean"]], dtype=torch.float32)
+        std = torch.tensor([normalization["stats"]["std"]], dtype=torch.float32)
+        features = apply_normalization(features, mean, std)
     with torch.no_grad():
         prediction = model(features).item()
-    return {"prediction": prediction}
+    exact = exact_distance(payload.point1, payload.point2)
+    return {
+        "prediction": prediction,
+        "exact_distance": exact,
+        "absolute_error": abs(prediction - exact),
+    }

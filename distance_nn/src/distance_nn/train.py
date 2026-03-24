@@ -6,7 +6,14 @@ from config import DATA_CONFIG, MODEL_CONFIG, TRAIN_CONFIG, VISUALIZATION_CONFIG
 from distance_nn.data_gen import generate_dataset, save_dataset
 from distance_nn.evaluate import compute_metrics
 from distance_nn.model import DistanceMLP
-from distance_nn.utils import dataframe_to_tensors, ensure_parent, load_dataframe, save_json
+from distance_nn.utils import (
+    apply_normalization,
+    dataframe_to_tensors,
+    ensure_parent,
+    fit_normalization,
+    load_dataframe,
+    save_json,
+)
 
 
 def formula_baseline(features: torch.Tensor) -> torch.Tensor:
@@ -110,6 +117,17 @@ def run_training(
 
     train_features, train_targets = dataframe_to_tensors(train_df)
     test_features, test_targets = dataframe_to_tensors(test_df)
+    normalization_enabled = bool(train_config.get("normalize_features", False))
+    normalization_stats = None
+
+    if normalization_enabled:
+        mean, std = fit_normalization(train_features)
+        train_features = apply_normalization(train_features, mean, std)
+        test_features = apply_normalization(test_features, mean, std)
+        normalization_stats = {
+            "mean": mean.squeeze(0).tolist(),
+            "std": std.squeeze(0).tolist(),
+        }
 
     metrics: dict = {}
     method = train_config["method"]
@@ -167,6 +185,10 @@ def run_training(
         "coord_min": current_data_config["coord_min"],
         "coord_max": current_data_config["coord_max"],
         "seed": current_data_config["seed"],
+    }
+    metrics["normalization"] = {
+        "enabled": normalization_enabled,
+        "stats": normalization_stats,
     }
     metrics["prediction_preview"] = [
         {

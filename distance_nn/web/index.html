@@ -86,6 +86,14 @@
           </label>
         </div>
 
+        <label>Нормализация признаков
+          <select id="normalize_features">
+            <option value="false" selected>Нет</option>
+            <option value="true">Да</option>
+          </select>
+          <span class="hint">Нормализация приводит координаты к более удобному масштабу перед обучением. Это полезно как отдельная фича для сравнения стабильности и качества модели.</span>
+        </label>
+
         <div class="two-col">
           <label>Test samples
             <input type="number" name="test_samples" id="test_samples" value="1000" min="100">
