@@ -61,8 +61,14 @@
           <select name="optimizer" id="optimizer">
             <option value="adam" selected>adam</option>
             <option value="sgd">sgd</option>
+            <option value="rmsprop">rmsprop</option>
           </select>
-          <span class="hint">Здесь выбирается способ обновления весов при обучении. Для `formula` оптимизатор не используется.</span>
+          <span class="hint">Это уже именно метод оптимизации: алгоритм, по которому сеть обновляет веса. Для `formula` оптимизатор не используется.</span>
+        </label>
+
+        <label>Momentum для SGD
+          <input type="number" step="0.05" min="0" max="0.99" id="momentum" value="0.0">
+          <span class="hint">Используется только для `sgd`. Позволяет учитывать направление предыдущих шагов и часто ускоряет сходимость.</span>
         </label>
 
         <label>Скрытые слои через запятую
@@ -141,6 +147,9 @@
         <div class="action-row action-row--secondary">
           <button type="button" id="compare-normalization-button" class="secondary">Сравнить нормализацию</button>
         </div>
+        <div class="action-row action-row--secondary">
+          <button type="button" id="compare-optimizers-button" class="secondary">Сравнить методы обучения</button>
+        </div>
         <p id="status" class="status">Ожидание запуска.</p>
         <div class="progress-wrap" aria-hidden="true">
           <div class="progress-meta">
@@ -176,6 +185,14 @@
         <h2>Сравнение нормализации</h2>
         <p class="section-note">Этот блок показывает, как меняется качество одной и той же модели, если обучать ее без нормализации входов и с нормализацией.</p>
         <div id="normalization-results" class="compare-grid compare-grid--two"></div>
+      </section>
+    </section>
+
+    <section class="grid">
+      <section class="panel">
+        <h2>Сравнение методов обучения</h2>
+        <p class="section-note">Здесь сравниваются именно алгоритмы оптимизации: `sgd`, `adam`, `rmsprop`. Это помогает оценить, какой способ обучения лучше сходится на одной и той же архитектуре.</p>
+        <div id="optimizer-results" class="compare-grid"></div>
       </section>
     </section>
 

@@ -6,6 +6,7 @@ const metricsEl = document.getElementById("metrics");
 const previewBody = document.getElementById("preview-body");
 const compareResultsEl = document.getElementById("compare-results");
 const normalizationResultsEl = document.getElementById("normalization-results");
+const optimizerResultsEl = document.getElementById("optimizer-results");
 const progressBar = document.getElementById("progress-bar");
 const progressValue = document.getElementById("progress-value");
 const progressLabel = document.getElementById("progress-label");
@@ -20,12 +21,14 @@ const activationSelect = document.getElementById("activation");
 const presetSelect = document.getElementById("preset");
 const compareButton = document.getElementById("compare-button");
 const compareNormalizationButton = document.getElementById("compare-normalization-button");
+const compareOptimizersButton = document.getElementById("compare-optimizers-button");
 let activeJobPoll = null;
 
 const presets = {
   demo: {
     model_type: "mlp",
     optimizer: "adam",
+    momentum: "0.0",
     hidden_layers: "32,32",
     activation: "relu",
     epochs: 120,
@@ -38,6 +41,7 @@ const presets = {
   fast: {
     model_type: "mlp",
     optimizer: "adam",
+    momentum: "0.0",
     hidden_layers: "16,16",
     activation: "relu",
     epochs: 40,
@@ -50,6 +54,7 @@ const presets = {
   accurate: {
     model_type: "mlp",
     optimizer: "adam",
+    momentum: "0.0",
     hidden_layers: "64,64,32",
     activation: "relu",
     epochs: 220,
@@ -62,6 +67,7 @@ const presets = {
   linear: {
     model_type: "linear",
     optimizer: "adam",
+    momentum: "0.0",
     hidden_layers: "32,32",
     activation: "relu",
     epochs: 120,
@@ -332,16 +338,40 @@ function renderNormalizationResults(results) {
   });
 }
 
+function renderOptimizerResults(results) {
+  optimizerResultsEl.innerHTML = "";
+  const items = [
+    ["sgd", "SGD"],
+    ["adam", "Adam"],
+    ["rmsprop", "RMSprop"],
+  ];
+  items.forEach(([key, title]) => {
+    const metrics = results[key];
+    const card = document.createElement("article");
+    card.className = "compare-card";
+    card.innerHTML = `
+      <h3>${title}</h3>
+      <p>MAE: <strong>${metrics.mae.toFixed(4)}</strong></p>
+      <p>RMSE: <strong>${metrics.rmse.toFixed(4)}</strong></p>
+      <p>Макс. ошибка: <strong>${metrics.max_abs_error.toFixed(4)}</strong></p>
+    `;
+    optimizerResultsEl.appendChild(card);
+  });
+}
+
 function toggleMlpFields() {
   const isMlp = modelTypeSelect.value === "mlp";
   hiddenLayersInput.disabled = !isMlp;
   activationSelect.disabled = !isMlp;
+  optimizerSelect.disabled = modelTypeSelect.value === "formula";
+  document.getElementById("momentum").disabled = optimizerSelect.value !== "sgd" || modelTypeSelect.value === "formula";
 }
 
 function buildPayload() {
   return {
     model_type: document.getElementById("model_type").value,
     optimizer: document.getElementById("optimizer").value,
+    momentum: Number(document.getElementById("momentum").value),
     hidden_layers: parseLayers(document.getElementById("hidden_layers").value),
     activation: document.getElementById("activation").value,
     epochs: Number(document.getElementById("epochs").value),
@@ -361,6 +391,7 @@ function applyPreset() {
   if (!preset) return;
   setFieldValue("model_type", preset.model_type);
   setFieldValue("optimizer", preset.optimizer);
+  setFieldValue("momentum", preset.momentum);
   setFieldValue("hidden_layers", preset.hidden_layers);
   setFieldValue("activation", preset.activation);
   setFieldValue("epochs", preset.epochs);
@@ -470,6 +501,23 @@ async function compareNormalization() {
   statusEl.textContent = "Сравнение нормализации готово.";
 }
 
+async function compareOptimizers() {
+  statusEl.textContent = "Идет сравнение методов обучения сети...";
+  const payload = buildPayload();
+  const response = await fetch("/api/compare-optimizers", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok || data.error) {
+    statusEl.textContent = data.error || "Ошибка при сравнении методов обучения.";
+    return;
+  }
+  renderOptimizerResults(data.results);
+  statusEl.textContent = "Сравнение методов обучения готово.";
+}
+
 async function predict(event) {
   event.preventDefault();
   const payload = {
@@ -508,9 +556,11 @@ function seedCharts() {
 form.addEventListener("submit", train);
 predictForm.addEventListener("submit", predict);
 modelTypeSelect.addEventListener("change", toggleMlpFields);
+optimizerSelect.addEventListener("change", toggleMlpFields);
 presetSelect.addEventListener("change", applyPreset);
 compareButton.addEventListener("click", compareMethods);
 compareNormalizationButton.addEventListener("click", compareNormalization);
+compareOptimizersButton.addEventListener("click", compareOptimizers);
 applyPreset();
 toggleMlpFields();
 seedCharts();

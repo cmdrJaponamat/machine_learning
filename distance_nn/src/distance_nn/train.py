@@ -41,10 +41,17 @@ def train_torch_model(
     loader = DataLoader(dataset, batch_size=train_config["batch_size"], shuffle=True)
 
     optimizer_name = train_config.get("optimizer", "adam")
+    momentum = train_config.get("momentum", 0.0)
     if optimizer_name == "adam":
         optimizer = torch.optim.Adam(model.parameters(), lr=train_config["learning_rate"])
     elif optimizer_name == "sgd":
-        optimizer = torch.optim.SGD(model.parameters(), lr=train_config["learning_rate"])
+        optimizer = torch.optim.SGD(
+            model.parameters(),
+            lr=train_config["learning_rate"],
+            momentum=momentum,
+        )
+    elif optimizer_name == "rmsprop":
+        optimizer = torch.optim.RMSprop(model.parameters(), lr=train_config["learning_rate"])
     else:
         raise ValueError(f"Unsupported optimizer: {optimizer_name}")
     loss_fn = nn.MSELoss()

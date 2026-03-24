@@ -26,6 +26,7 @@ JOB_LOCK = Lock()
 class TrainRequest(BaseModel):
     model_type: str = "mlp"
     optimizer: str = "adam"
+    momentum: float = 0.0
     epochs: int = 200
     learning_rate: float = 0.001
     batch_size: int = 64
@@ -94,6 +95,7 @@ def build_configs(payload: TrainRequest) -> tuple[dict, dict, dict]:
     train_config = deepcopy(TRAIN_CONFIG)
     train_config["model_type"] = payload.model_type
     train_config["optimizer"] = payload.optimizer
+    train_config["momentum"] = payload.momentum
     train_config["epochs"] = payload.epochs
     train_config["learning_rate"] = payload.learning_rate
     train_config["batch_size"] = payload.batch_size
@@ -127,6 +129,7 @@ def defaults() -> dict:
         "train_config": {
             "model_type": TRAIN_CONFIG.get("model_type", "mlp"),
             "optimizer": TRAIN_CONFIG.get("optimizer", "adam"),
+            "momentum": TRAIN_CONFIG.get("momentum", 0.0),
             "epochs": TRAIN_CONFIG["epochs"],
             "learning_rate": TRAIN_CONFIG["learning_rate"],
             "batch_size": TRAIN_CONFIG["batch_size"],
@@ -207,6 +210,32 @@ def compare_normalization_endpoint(payload: TrainRequest) -> dict:
         )
         label = "with_normalization" if normalize_features else "without_normalization"
         results[label] = metrics["test_metrics"]
+
+    return {
+        "results": results,
+        "model_type": payload.model_type,
+    }
+
+
+@app.post("/api/compare-optimizers")
+def compare_optimizers_endpoint(payload: TrainRequest) -> dict:
+    results: dict[str, dict] = {}
+    for optimizer in ("sgd", "adam", "rmsprop"):
+        optimizer_payload = payload.model_copy(
+            update={
+                "optimizer": optimizer,
+                "momentum": payload.momentum if optimizer == "sgd" else 0.0,
+            }
+        )
+        train_config, model_config, data_config = build_configs(optimizer_payload)
+        metrics = run_training(
+            train_config=train_config,
+            model_config=model_config,
+            data_config=data_config,
+            persist_artifacts=(optimizer == payload.optimizer),
+            regenerate_data=payload.regenerate_data and optimizer == "sgd",
+        )
+        results[optimizer] = metrics["test_metrics"]
 
     return {
         "results": results,
