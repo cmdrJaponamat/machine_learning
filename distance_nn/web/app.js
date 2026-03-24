@@ -23,6 +23,12 @@ const compareButton = document.getElementById("compare-button");
 const compareNormalizationButton = document.getElementById("compare-normalization-button");
 const compareOptimizersButton = document.getElementById("compare-optimizers-button");
 let activeJobPoll = null;
+let lastChartData = null;
+
+function themeColor(name, fallback) {
+  const value = getComputedStyle(document.body).getPropertyValue(name).trim();
+  return value || fallback;
+}
 
 const presets = {
   linear_reference: {
@@ -133,6 +139,8 @@ function drawAxes(svg, xLabel, yLabel) {
   const right = 488;
   const top = 24;
   const bottom = 232;
+  const gridColor = themeColor("--chart-grid", "#e3d8ca");
+  const axisColor = themeColor("--chart-axis", "#8a7765");
 
   for (let index = 0; index < 5; index += 1) {
     const y = top + ((bottom - top) * index) / 4;
@@ -141,13 +149,13 @@ function drawAxes(svg, xLabel, yLabel) {
       y1: y,
       x2: right,
       y2: y,
-      stroke: "#e3d8ca",
+      stroke: gridColor,
       "stroke-width": 1,
     }));
   }
 
-  svg.appendChild(svgEl("line", { x1: left, y1: top, x2: left, y2: bottom, stroke: "#8a7765", "stroke-width": 1.5 }));
-  svg.appendChild(svgEl("line", { x1: left, y1: bottom, x2: right, y2: bottom, stroke: "#8a7765", "stroke-width": 1.5 }));
+  svg.appendChild(svgEl("line", { x1: left, y1: top, x2: left, y2: bottom, stroke: axisColor, "stroke-width": 1.5 }));
+  svg.appendChild(svgEl("line", { x1: left, y1: bottom, x2: right, y2: bottom, stroke: axisColor, "stroke-width": 1.5 }));
 
   addText(svg, (left + right) / 2, 266, xLabel, "chart-label", "middle");
   addText(svg, 18, (top + bottom) / 2, yLabel, "chart-label", "middle");
@@ -159,7 +167,7 @@ function drawAxes(svg, xLabel, yLabel) {
 function drawMessage(svg, message) {
   svgClear(svg);
   svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 520, height: 280, rx: 18, fill: "transparent" }));
-  const text = svgEl("text", { x: 260, y: 145, "text-anchor": "middle", fill: "#67717f", "font-size": 16 });
+  const text = svgEl("text", { x: 260, y: 145, "text-anchor": "middle", fill: themeColor("--chart-empty", "#67717f"), "font-size": 16 });
   text.textContent = message;
   svg.appendChild(text);
 }
@@ -195,7 +203,7 @@ function drawLineChart(svg, values) {
 
   svg.appendChild(svgEl("polyline", {
     fill: "none",
-    stroke: "#c6532f",
+    stroke: themeColor("--chart-line", "#c6532f"),
     "stroke-width": 3,
     points: points.join(" "),
   }));
@@ -219,7 +227,7 @@ function drawScatterChart(svg, values) {
     y1: bottom,
     x2: right,
     y2: top,
-    stroke: "#1b7f5a",
+    stroke: themeColor("--chart-guide", "#1b7f5a"),
     "stroke-width": 2,
     "stroke-dasharray": "6 6",
   }));
@@ -234,7 +242,7 @@ function drawScatterChart(svg, values) {
       cx: left + (item.true / maxValue) * width,
       cy: bottom - (item.pred / maxValue) * height,
       r: 2.4,
-      fill: "#c6532f",
+      fill: themeColor("--chart-dot", "#c6532f"),
       opacity: 0.52,
     }));
   });
@@ -275,10 +283,20 @@ function drawHistogram(svg, errors) {
       width: barWidth - 6,
       height,
       rx: 8,
-      fill: "#d67a59",
+      fill: themeColor("--chart-line", "#d67a59"),
       opacity: 0.85,
     }));
   });
+}
+
+function redrawCharts() {
+  if (!lastChartData) {
+    seedCharts();
+    return;
+  }
+  drawLineChart(lossChart, lastChartData.losses);
+  drawScatterChart(scatterChart, lastChartData.scatter);
+  drawHistogram(errorChart, lastChartData.errors);
 }
 
 function renderMetrics(metrics) {
@@ -460,12 +478,11 @@ async function train(event) {
       activeJobPoll = null;
       setProgress(100, "Обучение завершено");
       const result = pollData.result;
+      lastChartData = result.chart_data;
       renderMetrics(result.test_metrics);
       renderPreview(result.prediction_preview);
       requestAnimationFrame(() => {
-        drawLineChart(lossChart, result.chart_data.losses);
-        drawScatterChart(scatterChart, result.chart_data.scatter);
-        drawHistogram(errorChart, result.chart_data.errors);
+        redrawCharts();
       });
       statusEl.textContent = `Готово: ${result.model_type}, средняя ошибка MAE = ${result.test_metrics.mae.toFixed(4)}`;
       return;
@@ -574,6 +591,7 @@ presetSelect.addEventListener("change", applyPreset);
 compareButton.addEventListener("click", compareMethods);
 compareNormalizationButton.addEventListener("click", compareNormalization);
 compareOptimizersButton.addEventListener("click", compareOptimizers);
+document.addEventListener("themechange", redrawCharts);
 applyPreset();
 toggleMlpFields();
 seedCharts();

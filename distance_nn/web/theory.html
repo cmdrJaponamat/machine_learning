@@ -5,14 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Distance NN Theory</title>
   <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/theme.js" defer></script>
 </head>
 <body>
   <main class="page page--theory">
     <nav class="topbar">
       <a class="brand" href="/">Distance NN Lab</a>
-      <div class="nav-links">
+      <div class="topbar-actions">
+        <label class="theme-switcher">Тема интерфейса
+          <select id="theme-select" aria-label="Выбор темы интерфейса">
+            <option value="gruvbox">Gruvbox Dark</option>
+            <option value="fallout">Fallout</option>
+          </select>
+        </label>
+        <div class="nav-links">
         <a class="nav-link" href="/">Практика</a>
         <a class="nav-link nav-link--active" href="/theory">Теория</a>
+        </div>
       </div>
     </nav>
 
