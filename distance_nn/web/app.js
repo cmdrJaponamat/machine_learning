@@ -25,20 +25,20 @@ const compareOptimizersButton = document.getElementById("compare-optimizers-butt
 let activeJobPoll = null;
 
 const presets = {
-  demo: {
-    model_type: "mlp",
+  linear_reference: {
+    model_type: "linear",
     optimizer: "adam",
     momentum: "0.0",
     hidden_layers: "32,32",
     activation: "relu",
-    epochs: 120,
+    epochs: 80,
     batch_size: 64,
     learning_rate: 0.001,
-    train_samples: 3000,
-    test_samples: 700,
+    train_samples: 2000,
+    test_samples: 500,
     normalize_features: "false",
   },
-  fast: {
+  mlp_intro: {
     model_type: "mlp",
     optimizer: "adam",
     momentum: "0.0",
@@ -51,21 +51,8 @@ const presets = {
     test_samples: 300,
     normalize_features: "false",
   },
-  accurate: {
+  mlp_balanced: {
     model_type: "mlp",
-    optimizer: "adam",
-    momentum: "0.0",
-    hidden_layers: "64,64,32",
-    activation: "relu",
-    epochs: 220,
-    batch_size: 64,
-    learning_rate: 0.0008,
-    train_samples: 6000,
-    test_samples: 1200,
-    normalize_features: "true",
-  },
-  linear: {
-    model_type: "linear",
     optimizer: "adam",
     momentum: "0.0",
     hidden_layers: "32,32",
@@ -76,6 +63,32 @@ const presets = {
     train_samples: 3000,
     test_samples: 700,
     normalize_features: "false",
+  },
+  mlp_refined: {
+    model_type: "mlp",
+    optimizer: "adam",
+    momentum: "0.0",
+    hidden_layers: "64,64,32",
+    activation: "relu",
+    epochs: 180,
+    batch_size: 64,
+    learning_rate: 0.001,
+    train_samples: 4500,
+    test_samples: 900,
+    normalize_features: "true",
+  },
+  mlp_high_accuracy: {
+    model_type: "mlp",
+    optimizer: "adam",
+    momentum: "0.0",
+    hidden_layers: "128,64,32",
+    activation: "relu",
+    epochs: 260,
+    batch_size: 64,
+    learning_rate: 0.0008,
+    train_samples: 7000,
+    test_samples: 1400,
+    normalize_features: "true",
   },
 };
 

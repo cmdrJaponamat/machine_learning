@@ -40,12 +40,13 @@
 
         <label>Типовые конфигурации
           <select id="preset">
-            <option value="demo" selected>Демонстрация</option>
-            <option value="fast">Быстро проверить</option>
-            <option value="accurate">Точнее, но дольше</option>
-            <option value="linear">Линейный baseline</option>
+            <option value="linear_reference">1. Линейная модель: минимальная точность</option>
+            <option value="mlp_intro">2. MLP: начальный уровень точности</option>
+            <option value="mlp_balanced" selected>3. MLP: базовый сбалансированный режим</option>
+            <option value="mlp_refined">4. MLP: повышенная точность</option>
+            <option value="mlp_high_accuracy">5. MLP: максимальная точность</option>
           </select>
-          <span class="hint">Выбор типовой конфигурации автоматически подставляет рекомендуемый набор параметров, который при необходимости можно скорректировать вручную.</span>
+          <span class="hint">Типовые конфигурации упорядочены по возрастанию ожидаемой точности. По мере перехода вниз по списку, как правило, увеличиваются размер выборки, глубина сети, число эпох и вычислительные затраты.</span>
         </label>
 
         <label>Тип модели
