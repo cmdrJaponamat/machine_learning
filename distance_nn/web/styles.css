@@ -1,13 +1,15 @@
 :root {
-  --bg: #f2efe8;
-  --panel: #fffaf3;
-  --ink: #1d232b;
-  --muted: #67717f;
-  --line: #d6cec2;
-  --accent: #c6532f;
-  --accent-soft: #f0c4ae;
-  --ok: #1b7f5a;
-  --shadow: 0 8px 18px rgba(53, 39, 18, 0.08);
+  --bg: #282828;
+  --panel: #3c3836;
+  --panel-soft: #32302f;
+  --ink: #ebdbb2;
+  --muted: #bdae93;
+  --line: #504945;
+  --accent: #d79921;
+  --accent-2: #83a598;
+  --danger: #fb4934;
+  --ok: #b8bb26;
+  --shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
 }
 
 * {
@@ -18,13 +20,53 @@ body {
   margin: 0;
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
   color: var(--ink);
-  background: #f6f1e8;
+  background: var(--bg);
 }
 
 .page {
   max-width: 1280px;
   margin: 0 auto;
   padding: 36px 20px 48px;
+}
+
+.page--theory {
+  max-width: 1360px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.brand {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.nav-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nav-link {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+}
+
+.nav-link--active {
+  color: var(--ink);
+  background: #504945;
+  border-color: #665c54;
 }
 
 .hero {
@@ -64,7 +106,7 @@ h1 {
 .hero-card,
 .panel {
   background: var(--panel);
-  border: 1px solid #ddd3c7;
+  border: 1px solid var(--line);
   border-radius: 24px;
   box-shadow: var(--shadow);
   contain: layout paint;
@@ -115,7 +157,7 @@ h1 {
 .hint {
   display: block;
   margin-top: 8px;
-  color: #7f6f60;
+  color: #a89984;
   font-size: 13px;
   line-height: 1.45;
 }
@@ -133,7 +175,8 @@ button {
 input,
 select {
   margin-top: 8px;
-  background: #fffdf8;
+  background: var(--panel-soft);
+  color: var(--ink);
 }
 
 button {
@@ -147,13 +190,13 @@ button:hover {
 }
 
 .primary {
-  color: white;
-  background: #b94b2a;
+  color: #282828;
+  background: var(--accent);
 }
 
 .secondary {
   color: var(--ink);
-  background: #eed7c7;
+  background: var(--panel-soft);
 }
 
 .two-col,
@@ -195,8 +238,8 @@ button:hover {
 .metric-card {
   padding: 16px;
   border-radius: 18px;
-  background: #fffdf9;
-  border: 1px solid #e1d8cd;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
 }
 
 .metric-card span {
@@ -213,7 +256,7 @@ button:hover {
 .metric-card small {
   display: block;
   margin-top: 10px;
-  color: #6a6259;
+  color: #bdae93;
   line-height: 1.45;
 }
 
@@ -230,8 +273,8 @@ button:hover {
 .compare-card {
   padding: 16px;
   border-radius: 18px;
-  border: 1px solid #e1d8cd;
-  background: #fffdf9;
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
 }
 
 .compare-card h3 {
@@ -240,7 +283,7 @@ button:hover {
 
 .compare-card p {
   margin: 0 0 8px;
-  color: #5d554d;
+  color: #bdae93;
 }
 
 .compare-card strong {
@@ -251,13 +294,13 @@ button:hover {
   margin-top: 16px;
   padding: 14px 16px;
   border-radius: 18px;
-  background: #f3e9dc;
-  border: 1px solid #ddd3c7;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
 }
 
 .metric-guide p {
   margin: 0 0 10px;
-  color: #574f47;
+  color: #d5c4a1;
   line-height: 1.5;
 }
 
@@ -269,9 +312,9 @@ button:hover {
   width: 100%;
   min-height: 280px;
   display: block;
-  background: #fcf8f2;
+  background: #282828;
   border-radius: 18px;
-  border: 1px solid #e1d8cd;
+  border: 1px solid var(--line);
   overflow: hidden;
 }
 
@@ -282,7 +325,7 @@ button:hover {
 table {
   width: 100%;
   border-collapse: collapse;
-  background: #fffdf9;
+  background: var(--panel-soft);
 }
 
 th,
@@ -297,20 +340,78 @@ th {
 }
 
 .chart-label {
-  fill: #6f665c;
+  fill: #a89984;
   font-size: 12px;
 }
 
 .chart-title {
-  fill: #2c3138;
+  fill: #ebdbb2;
   font-size: 13px;
   font-weight: 700;
 }
 
+code,
+pre {
+  font-family: "IBM Plex Mono", "Fira Code", monospace;
+}
+
+pre {
+  margin: 14px 0;
+  padding: 14px 16px;
+  background: #1d2021;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow-x: auto;
+}
+
+.theory-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 20px;
+}
+
+.theory-toc {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+}
+
+.theory-toc a {
+  display: block;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 8px 0;
+}
+
+.theory-main {
+  display: grid;
+  gap: 20px;
+}
+
+.theory-section p,
+.theory-section li {
+  line-height: 1.7;
+  color: #d5c4a1;
+}
+
+.theory-list {
+  margin: 12px 0 0;
+  padding-left: 22px;
+}
+
+.hero--theory {
+  grid-template-columns: 1fr;
+}
+
 @media (max-width: 980px) {
   .hero,
-  .grid {
+  .grid,
+  .theory-layout {
     grid-template-columns: 1fr;
+  }
+
+  .theory-toc {
+    position: static;
   }
 }
 

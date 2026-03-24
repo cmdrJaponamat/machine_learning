@@ -64,6 +64,11 @@ def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/theory")
+def theory() -> FileResponse:
+    return FileResponse(STATIC_DIR / "theory.html")
+
+
 @app.get("/api/defaults")
 def defaults() -> dict:
     return {
