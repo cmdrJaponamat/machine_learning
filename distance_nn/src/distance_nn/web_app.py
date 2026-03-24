@@ -128,6 +128,29 @@ def compare_endpoint(payload: TrainRequest) -> dict:
     }
 
 
+@app.post("/api/compare-normalization")
+def compare_normalization_endpoint(payload: TrainRequest) -> dict:
+    results: dict[str, dict] = {}
+
+    for normalize_features in (False, True):
+        variant_payload = payload.model_copy(update={"normalize_features": normalize_features})
+        train_config, model_config, data_config = build_configs(variant_payload)
+        metrics = run_training(
+            train_config=train_config,
+            model_config=model_config,
+            data_config=data_config,
+            persist_artifacts=normalize_features,
+            regenerate_data=payload.regenerate_data and not normalize_features,
+        )
+        label = "with_normalization" if normalize_features else "without_normalization"
+        results[label] = metrics["test_metrics"]
+
+    return {
+        "results": results,
+        "method": payload.method,
+    }
+
+
 @app.post("/api/predict")
 def predict_endpoint(payload: PredictRequest) -> dict:
     if len(payload.point1) != 3 or len(payload.point2) != 3:

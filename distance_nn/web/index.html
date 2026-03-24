@@ -123,6 +123,9 @@
           <button type="submit" class="primary">Запустить обучение</button>
           <button type="button" id="compare-button" class="secondary">Сравнить методы</button>
         </div>
+        <div class="action-row action-row--secondary">
+          <button type="button" id="compare-normalization-button" class="secondary">Сравнить нормализацию</button>
+        </div>
         <p id="status" class="status">Ожидание запуска.</p>
       </form>
 
@@ -145,6 +148,14 @@
         <p class="section-note">Этот блок нужен для защиты или демонстрации. Он показывает, насколько сильно отличаются `formula`, `linear` и `mlp` на одинаковых данных.</p>
         <div id="compare-results" class="compare-grid"></div>
       </section>
+      <section class="panel">
+        <h2>Сравнение нормализации</h2>
+        <p class="section-note">Этот блок показывает, как меняется качество одной и той же модели, если обучать ее без нормализации входов и с нормализацией.</p>
+        <div id="normalization-results" class="compare-grid compare-grid--two"></div>
+      </section>
+    </section>
+
+    <section class="grid">
       <section class="panel">
         <h2>Кривая обучения</h2>
         <p class="section-note">Показывает, как уменьшается ошибка на обучении по эпохам. Если линия идет вниз, сеть учится.</p>

@@ -5,6 +5,7 @@ const predictResultEl = document.getElementById("predict-result");
 const metricsEl = document.getElementById("metrics");
 const previewBody = document.getElementById("preview-body");
 const compareResultsEl = document.getElementById("compare-results");
+const normalizationResultsEl = document.getElementById("normalization-results");
 
 const lossChart = document.getElementById("loss-chart");
 const scatterChart = document.getElementById("scatter-chart");
@@ -14,6 +15,7 @@ const hiddenLayersInput = document.getElementById("hidden_layers");
 const activationSelect = document.getElementById("activation");
 const presetSelect = document.getElementById("preset");
 const compareButton = document.getElementById("compare-button");
+const compareNormalizationButton = document.getElementById("compare-normalization-button");
 
 const presets = {
   demo: {
@@ -294,6 +296,26 @@ function renderCompareResults(results) {
   });
 }
 
+function renderNormalizationResults(results) {
+  normalizationResultsEl.innerHTML = "";
+  const items = [
+    ["without_normalization", "Без нормализации"],
+    ["with_normalization", "С нормализацией"],
+  ];
+  items.forEach(([key, title]) => {
+    const metrics = results[key];
+    const card = document.createElement("article");
+    card.className = "compare-card";
+    card.innerHTML = `
+      <h3>${title}</h3>
+      <p>MAE: <strong>${metrics.mae.toFixed(4)}</strong></p>
+      <p>RMSE: <strong>${metrics.rmse.toFixed(4)}</strong></p>
+      <p>Макс. ошибка: <strong>${metrics.max_abs_error.toFixed(4)}</strong></p>
+    `;
+    normalizationResultsEl.appendChild(card);
+  });
+}
+
 function toggleMlpFields() {
   const isMlp = methodSelect.value === "mlp";
   hiddenLayersInput.disabled = !isMlp;
@@ -377,6 +399,23 @@ async function compareMethods() {
   statusEl.textContent = "Сравнение методов готово.";
 }
 
+async function compareNormalization() {
+  statusEl.textContent = "Идет сравнение обучения с нормализацией и без нее...";
+  const payload = buildPayload();
+  const response = await fetch("/api/compare-normalization", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok || data.error) {
+    statusEl.textContent = data.error || "Ошибка при сравнении нормализации.";
+    return;
+  }
+  renderNormalizationResults(data.results);
+  statusEl.textContent = "Сравнение нормализации готово.";
+}
+
 async function predict(event) {
   event.preventDefault();
   const payload = {
@@ -416,6 +455,7 @@ predictForm.addEventListener("submit", predict);
 methodSelect.addEventListener("change", toggleMlpFields);
 presetSelect.addEventListener("change", applyPreset);
 compareButton.addEventListener("click", compareMethods);
+compareNormalizationButton.addEventListener("click", compareNormalization);
 applyPreset();
 toggleMlpFields();
 seedCharts();
