@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+distance_nn/outputs/model.pt
+distance_nn/outputs/metrics.json
+distance_nn/outputs/plots/
+distance_nn/data/train.csv
+distance_nn/data/test.csv
