@@ -1,13 +1,13 @@
 :root {
   --bg: #f2efe8;
-  --panel: rgba(255, 252, 247, 0.92);
+  --panel: #fffaf3;
   --ink: #1d232b;
   --muted: #67717f;
   --line: #d6cec2;
   --accent: #c6532f;
   --accent-soft: #f0c4ae;
   --ok: #1b7f5a;
-  --shadow: 0 24px 60px rgba(53, 39, 18, 0.12);
+  --shadow: 0 8px 18px rgba(53, 39, 18, 0.08);
 }
 
 * {
@@ -18,10 +18,7 @@ body {
   margin: 0;
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
   color: var(--ink);
-  background:
-    radial-gradient(circle at top left, rgba(198, 83, 47, 0.16), transparent 24%),
-    radial-gradient(circle at bottom right, rgba(27, 127, 90, 0.14), transparent 28%),
-    linear-gradient(180deg, #f7f2e9 0%, var(--bg) 100%);
+  background: #f6f1e8;
 }
 
 .page {
@@ -67,10 +64,10 @@ h1 {
 .hero-card,
 .panel {
   background: var(--panel);
-  border: 1px solid rgba(214, 206, 194, 0.9);
+  border: 1px solid #ddd3c7;
   border-radius: 24px;
   box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
+  contain: layout paint;
 }
 
 .hero-card {
@@ -142,21 +139,21 @@ select {
 button {
   cursor: pointer;
   font-weight: 700;
-  transition: transform 120ms ease, background 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 button:hover {
-  transform: translateY(-1px);
+  filter: brightness(0.98);
 }
 
 .primary {
   color: white;
-  background: linear-gradient(135deg, #c6532f, #aa3d1f);
+  background: #b94b2a;
 }
 
 .secondary {
   color: var(--ink);
-  background: linear-gradient(135deg, #f1d9c7, #e5c0a7);
+  background: #eed7c7;
 }
 
 .two-col,
@@ -193,8 +190,8 @@ button:hover {
 .metric-card {
   padding: 16px;
   border-radius: 18px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(249,241,233,0.95));
-  border: 1px solid rgba(214, 206, 194, 0.9);
+  background: #fffdf9;
+  border: 1px solid #e1d8cd;
 }
 
 .metric-card span {
@@ -224,8 +221,8 @@ button:hover {
 .compare-card {
   padding: 16px;
   border-radius: 18px;
-  border: 1px solid rgba(214, 206, 194, 0.9);
-  background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(248,239,231,0.95));
+  border: 1px solid #e1d8cd;
+  background: #fffdf9;
 }
 
 .compare-card h3 {
@@ -245,8 +242,8 @@ button:hover {
   margin-top: 16px;
   padding: 14px 16px;
   border-radius: 18px;
-  background: rgba(240, 231, 220, 0.65);
-  border: 1px solid rgba(214, 206, 194, 0.9);
+  background: #f3e9dc;
+  border: 1px solid #ddd3c7;
 }
 
 .metric-guide p {
@@ -262,9 +259,11 @@ button:hover {
 .chart {
   width: 100%;
   min-height: 280px;
-  background: linear-gradient(180deg, rgba(253, 250, 245, 0.9), rgba(247, 239, 232, 0.75));
+  display: block;
+  background: #fcf8f2;
   border-radius: 18px;
-  border: 1px solid rgba(214, 206, 194, 0.7);
+  border: 1px solid #e1d8cd;
+  overflow: hidden;
 }
 
 .table-wrap {
@@ -274,6 +273,7 @@ button:hover {
 table {
   width: 100%;
   border-collapse: collapse;
+  background: #fffdf9;
 }
 
 th,
