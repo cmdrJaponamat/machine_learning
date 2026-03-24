@@ -1,4 +1,5 @@
 __all__ = [
+    "compare",
     "data_gen",
     "evaluate",
     "model",

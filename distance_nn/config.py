@@ -1,6 +1,14 @@
 from pathlib import Path
 
-PROJECT_DIR = Path(__file__).resolve().parent
+
+def normalize_path(path: Path) -> Path:
+    text = str(path)
+    if text.startswith("/home/home/"):
+        return Path(text.replace("/home/home/", "/home/", 1))
+    return path
+
+
+PROJECT_DIR = normalize_path(Path(__file__).resolve().parent)
 DATA_DIR = PROJECT_DIR / "data"
 OUTPUT_DIR = PROJECT_DIR / "outputs"
 PLOTS_DIR = OUTPUT_DIR / "plots"

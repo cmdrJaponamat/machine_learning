@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
@@ -58,7 +56,7 @@ def ensure_datasets() -> None:
         generate_data()
 
 
-def main() -> None:
+def run_training(train_config: dict, persist_artifacts: bool = True) -> dict:
     ensure_datasets()
 
     train_df = load_dataframe(DATA_CONFIG["train_path"])
@@ -68,7 +66,7 @@ def main() -> None:
     test_features, test_targets = dataframe_to_tensors(test_df)
 
     metrics: dict = {}
-    method = TRAIN_CONFIG["method"]
+    method = train_config["method"]
 
     if method == "formula":
         predictions = formula_baseline(test_features)
@@ -89,13 +87,14 @@ def main() -> None:
             "activation": "none",
         }
         metrics["train_config"] = {
-            key: value for key, value in TRAIN_CONFIG.items() if key not in {"model_path", "metrics_path"}
+            key: value for key, value in train_config.items() if key not in {"model_path", "metrics_path"}
         }
         metrics["test_metrics"] = compute_metrics(predictions, test_targets)
         metrics["losses"] = losses
 
-        ensure_parent(TRAIN_CONFIG["model_path"])
-        torch.save(model.state_dict(), TRAIN_CONFIG["model_path"])
+        if persist_artifacts:
+            ensure_parent(train_config["model_path"])
+            torch.save(model.state_dict(), train_config["model_path"])
     elif method == "mlp":
         model, losses = train_torch_model(build_model(), train_features, train_targets)
         model.eval()
@@ -104,13 +103,14 @@ def main() -> None:
         metrics["method"] = "mlp"
         metrics["model_config"] = MODEL_CONFIG
         metrics["train_config"] = {
-            key: value for key, value in TRAIN_CONFIG.items() if key not in {"model_path", "metrics_path"}
+            key: value for key, value in train_config.items() if key not in {"model_path", "metrics_path"}
         }
         metrics["test_metrics"] = compute_metrics(predictions, test_targets)
         metrics["losses"] = losses
 
-        ensure_parent(TRAIN_CONFIG["model_path"])
-        torch.save(model.state_dict(), TRAIN_CONFIG["model_path"])
+        if persist_artifacts:
+            ensure_parent(train_config["model_path"])
+            torch.save(model.state_dict(), train_config["model_path"])
     else:
         raise ValueError(f"Unsupported method: {method}")
 
@@ -124,12 +124,19 @@ def main() -> None:
         for index in range(min(10, len(test_targets)))
     ]
 
-    save_json(TRAIN_CONFIG["metrics_path"], metrics)
-    print(f"metrics saved to {TRAIN_CONFIG['metrics_path']}")
-    if method in {"mlp", "linear"}:
-        print(f"model saved to {TRAIN_CONFIG['model_path']}")
-        print(f"final loss: {losses[-1]:.6f}")
-    print(metrics["test_metrics"])
+    if persist_artifacts:
+        save_json(train_config["metrics_path"], metrics)
+        print(f"metrics saved to {train_config['metrics_path']}")
+        if method in {"mlp", "linear"}:
+            print(f"model saved to {train_config['model_path']}")
+            print(f"final loss: {losses[-1]:.6f}")
+        print(metrics["test_metrics"])
+
+    return metrics
+
+
+def main() -> None:
+    run_training(TRAIN_CONFIG)
 
 
 if __name__ == "__main__":
