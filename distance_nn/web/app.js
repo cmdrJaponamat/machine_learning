@@ -4,6 +4,7 @@ const statusEl = document.getElementById("status");
 const predictResultEl = document.getElementById("predict-result");
 const metricsEl = document.getElementById("metrics");
 const previewBody = document.getElementById("preview-body");
+const compareResultsEl = document.getElementById("compare-results");
 
 const lossChart = document.getElementById("loss-chart");
 const scatterChart = document.getElementById("scatter-chart");
@@ -11,12 +12,61 @@ const errorChart = document.getElementById("error-chart");
 const methodSelect = document.getElementById("method");
 const hiddenLayersInput = document.getElementById("hidden_layers");
 const activationSelect = document.getElementById("activation");
+const presetSelect = document.getElementById("preset");
+const compareButton = document.getElementById("compare-button");
+
+const presets = {
+  demo: {
+    method: "mlp",
+    hidden_layers: "32,32",
+    activation: "relu",
+    epochs: 120,
+    batch_size: 64,
+    learning_rate: 0.001,
+    train_samples: 3000,
+    test_samples: 700,
+  },
+  fast: {
+    method: "mlp",
+    hidden_layers: "16,16",
+    activation: "relu",
+    epochs: 40,
+    batch_size: 64,
+    learning_rate: 0.001,
+    train_samples: 1200,
+    test_samples: 300,
+  },
+  accurate: {
+    method: "mlp",
+    hidden_layers: "64,64,32",
+    activation: "relu",
+    epochs: 220,
+    batch_size: 64,
+    learning_rate: 0.0008,
+    train_samples: 6000,
+    test_samples: 1200,
+  },
+  linear: {
+    method: "linear",
+    hidden_layers: "32,32",
+    activation: "relu",
+    epochs: 120,
+    batch_size: 64,
+    learning_rate: 0.001,
+    train_samples: 3000,
+    test_samples: 700,
+  },
+};
 
 function parseLayers(raw) {
   return raw
     .split(",")
     .map((value) => Number(value.trim()))
     .filter((value) => Number.isFinite(value) && value > 0);
+}
+
+function setFieldValue(id, value) {
+  document.getElementById(id).value = value;
 }
 
 function svgClear(svg) {
@@ -223,17 +273,31 @@ function renderPreview(rows) {
   previewBody.appendChild(fragment);
 }
 
+function renderCompareResults(results) {
+  compareResultsEl.innerHTML = "";
+  const order = ["formula", "linear", "mlp"];
+  order.forEach((method) => {
+    const metrics = results[method];
+    const card = document.createElement("article");
+    card.className = "compare-card";
+    card.innerHTML = `
+      <h3>${method}</h3>
+      <p>MAE: <strong>${metrics.mae.toFixed(4)}</strong></p>
+      <p>RMSE: <strong>${metrics.rmse.toFixed(4)}</strong></p>
+      <p>Макс. ошибка: <strong>${metrics.max_abs_error.toFixed(4)}</strong></p>
+    `;
+    compareResultsEl.appendChild(card);
+  });
+}
+
 function toggleMlpFields() {
   const isMlp = methodSelect.value === "mlp";
   hiddenLayersInput.disabled = !isMlp;
   activationSelect.disabled = !isMlp;
 }
 
-async function train(event) {
-  event.preventDefault();
-  statusEl.textContent = "Идет обучение. Во время расчета интерфейс может ждать ответ 2-10 секунд.";
-
-  const payload = {
+function buildPayload() {
+  return {
     method: document.getElementById("method").value,
     hidden_layers: parseLayers(document.getElementById("hidden_layers").value),
     activation: document.getElementById("activation").value,
@@ -246,6 +310,27 @@ async function train(event) {
     coord_max: Number(document.getElementById("coord_max").value),
     regenerate_data: document.getElementById("regenerate_data").value === "true",
   };
+}
+
+function applyPreset() {
+  const preset = presets[presetSelect.value];
+  if (!preset) return;
+  setFieldValue("method", preset.method);
+  setFieldValue("hidden_layers", preset.hidden_layers);
+  setFieldValue("activation", preset.activation);
+  setFieldValue("epochs", preset.epochs);
+  setFieldValue("batch_size", preset.batch_size);
+  setFieldValue("learning_rate", preset.learning_rate);
+  setFieldValue("train_samples", preset.train_samples);
+  setFieldValue("test_samples", preset.test_samples);
+  toggleMlpFields();
+}
+
+async function train(event) {
+  event.preventDefault();
+  statusEl.textContent = "Идет обучение. Во время расчета интерфейс может ждать ответ 2-10 секунд.";
+
+  const payload = buildPayload();
 
   const response = await fetch("/api/train", {
     method: "POST",
@@ -267,6 +352,23 @@ async function train(event) {
     drawHistogram(errorChart, data.chart_data.errors);
   });
   statusEl.textContent = `Готово: ${data.method}, средняя ошибка MAE = ${data.test_metrics.mae.toFixed(4)}`;
+}
+
+async function compareMethods() {
+  statusEl.textContent = "Идет сравнение методов на одинаковых данных...";
+  const payload = buildPayload();
+  const response = await fetch("/api/compare", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok || data.error) {
+    statusEl.textContent = data.error || "Ошибка при сравнении методов.";
+    return;
+  }
+  renderCompareResults(data.results);
+  statusEl.textContent = "Сравнение методов готово.";
 }
 
 async function predict(event) {
@@ -306,5 +408,8 @@ function seedCharts() {
 form.addEventListener("submit", train);
 predictForm.addEventListener("submit", predict);
 methodSelect.addEventListener("change", toggleMlpFields);
+presetSelect.addEventListener("change", applyPreset);
+compareButton.addEventListener("click", compareMethods);
+applyPreset();
 toggleMlpFields();
 seedCharts();

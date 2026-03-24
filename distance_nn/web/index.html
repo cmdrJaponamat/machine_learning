@@ -31,6 +31,16 @@
         <h2>Настройки обучения</h2>
         <p class="section-note">Слева ты задаешь, как именно будет обучаться модель. Если нужен самый понятный режим для демонстрации, начни с `mlp`, `relu`, слоев `32,32` и 100-200 эпох.</p>
 
+        <label>Быстрые пресеты
+          <select id="preset">
+            <option value="demo" selected>Демонстрация</option>
+            <option value="fast">Быстро проверить</option>
+            <option value="accurate">Точнее, но дольше</option>
+            <option value="linear">Линейный baseline</option>
+          </select>
+          <span class="hint">Пресет сразу подставляет разумные параметры. После выбора можно вручную донастроить поля ниже.</span>
+        </label>
+
         <label>Метод
           <select name="method" id="method">
             <option value="formula">formula</option>
@@ -101,7 +111,10 @@
           </label>
         </div>
 
-        <button type="submit" class="primary">Запустить обучение</button>
+        <div class="action-row">
+          <button type="submit" class="primary">Запустить обучение</button>
+          <button type="button" id="compare-button" class="secondary">Сравнить методы</button>
+        </div>
         <p id="status" class="status">Ожидание запуска.</p>
       </form>
 
@@ -120,18 +133,23 @@
 
     <section class="grid">
       <section class="panel">
+        <h2>Сравнение методов</h2>
+        <p class="section-note">Этот блок нужен для защиты или демонстрации. Он показывает, насколько сильно отличаются `formula`, `linear` и `mlp` на одинаковых данных.</p>
+        <div id="compare-results" class="compare-grid"></div>
+      </section>
+      <section class="panel">
         <h2>Кривая обучения</h2>
         <p class="section-note">Показывает, как уменьшается ошибка на обучении по эпохам. Если линия идет вниз, сеть учится.</p>
         <svg id="loss-chart" class="chart" viewBox="0 0 520 280"></svg>
       </section>
+    </section>
+
+    <section class="grid">
       <section class="panel">
         <h2>Истинное vs предсказанное</h2>
         <p class="section-note">Каждая точка — один тестовый пример. Чем ближе точки к диагонали, тем точнее предсказания.</p>
         <svg id="scatter-chart" class="chart" viewBox="0 0 520 280"></svg>
       </section>
-    </section>
-
-    <section class="grid">
       <section class="panel">
         <h2>Гистограмма ошибок</h2>
         <p class="section-note">Показывает, как часто встречаются маленькие и большие ошибки. Хорошая модель имеет много столбцов слева, рядом с нулем.</p>

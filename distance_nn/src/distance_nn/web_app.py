@@ -37,6 +37,25 @@ class PredictRequest(BaseModel):
     point2: list[float]
 
 
+def build_configs(payload: TrainRequest) -> tuple[dict, dict, dict]:
+    train_config = deepcopy(TRAIN_CONFIG)
+    train_config["method"] = payload.method
+    train_config["epochs"] = payload.epochs
+    train_config["learning_rate"] = payload.learning_rate
+    train_config["batch_size"] = payload.batch_size
+
+    model_config = deepcopy(MODEL_CONFIG)
+    model_config["hidden_layers"] = payload.hidden_layers if payload.method == "mlp" else []
+    model_config["activation"] = payload.activation
+
+    data_config = deepcopy(DATA_CONFIG)
+    data_config["train_samples"] = payload.train_samples
+    data_config["test_samples"] = payload.test_samples
+    data_config["coord_min"] = payload.coord_min
+    data_config["coord_max"] = payload.coord_max
+    return train_config, model_config, data_config
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
@@ -66,21 +85,7 @@ def defaults() -> dict:
 
 @app.post("/api/train")
 def train_endpoint(payload: TrainRequest) -> dict:
-    train_config = deepcopy(TRAIN_CONFIG)
-    train_config["method"] = payload.method
-    train_config["epochs"] = payload.epochs
-    train_config["learning_rate"] = payload.learning_rate
-    train_config["batch_size"] = payload.batch_size
-
-    model_config = deepcopy(MODEL_CONFIG)
-    model_config["hidden_layers"] = payload.hidden_layers if payload.method == "mlp" else []
-    model_config["activation"] = payload.activation
-
-    data_config = deepcopy(DATA_CONFIG)
-    data_config["train_samples"] = payload.train_samples
-    data_config["test_samples"] = payload.test_samples
-    data_config["coord_min"] = payload.coord_min
-    data_config["coord_max"] = payload.coord_max
+    train_config, model_config, data_config = build_configs(payload)
 
     return run_training(
         train_config=train_config,
@@ -89,6 +94,34 @@ def train_endpoint(payload: TrainRequest) -> dict:
         persist_artifacts=True,
         regenerate_data=payload.regenerate_data,
     )
+
+
+@app.post("/api/compare")
+def compare_endpoint(payload: TrainRequest) -> dict:
+    _, _, data_config = build_configs(payload)
+    results: dict[str, dict] = {}
+
+    for method in ("formula", "linear", "mlp"):
+        method_payload = payload.model_copy(update={"method": method})
+        train_config, model_config, current_data_config = build_configs(method_payload)
+        metrics = run_training(
+            train_config=train_config,
+            model_config=model_config,
+            data_config=current_data_config,
+            persist_artifacts=(method == "mlp"),
+            regenerate_data=payload.regenerate_data and method == "formula",
+        )
+        results[method] = metrics["test_metrics"]
+
+    return {
+        "results": results,
+        "data_config": {
+            "train_samples": data_config["train_samples"],
+            "test_samples": data_config["test_samples"],
+            "coord_min": data_config["coord_min"],
+            "coord_max": data_config["coord_max"],
+        },
+    }
 
 
 @app.post("/api/predict")
