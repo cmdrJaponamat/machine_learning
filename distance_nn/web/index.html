@@ -18,16 +18,16 @@
     <section class="hero">
       <div>
         <p class="eyebrow">Distance NN Lab</p>
-        <h1>Веб-обертка для обучения сети на расстоянии между 3D-точками</h1>
-        <p class="lead">Настраивай метод, архитектуру, функцию активации и сразу смотри метрики, обучение и ошибки.</p>
+        <h1>Интерфейс исследования нейросетевого приближения расстояния между точками в трехмерном пространстве</h1>
+        <p class="lead">В данном интерфейсе Вы можете задать тип модели, архитектурные параметры и настройки обучения, а затем проанализировать метрики качества, динамику оптимизации и структуру ошибок.</p>
       </div>
       <div class="hero-card">
         <div class="hero-stat">
-          <span>Методы</span>
+          <span>Типы моделей</span>
           <strong>formula / linear / mlp</strong>
         </div>
         <div class="hero-stat">
-          <span>Графики</span>
+          <span>Средства анализа</span>
           <strong>loss / scatter / errors</strong>
         </div>
       </div>
@@ -35,17 +35,17 @@
 
     <section class="grid">
       <form id="train-form" class="panel controls">
-        <h2>Настройки обучения</h2>
-        <p class="section-note">Слева ты задаешь, как именно будет обучаться модель. Если нужен самый понятный режим для демонстрации, начни с `mlp`, `relu`, слоев `32,32` и 100-200 эпох.</p>
+        <h2>Параметры эксперимента</h2>
+        <p class="section-note">В данном разделе Вы можете задать конфигурацию модели и параметры обучения. Для базового демонстрационного сценария целесообразно использовать `mlp`, `relu`, архитектуру `32,32` и 100–200 эпох.</p>
 
-        <label>Быстрые пресеты
+        <label>Типовые конфигурации
           <select id="preset">
             <option value="demo" selected>Демонстрация</option>
             <option value="fast">Быстро проверить</option>
             <option value="accurate">Точнее, но дольше</option>
             <option value="linear">Линейный baseline</option>
           </select>
-          <span class="hint">Пресет сразу подставляет разумные параметры. После выбора можно вручную донастроить поля ниже.</span>
+          <span class="hint">Выбор типовой конфигурации автоматически подставляет рекомендуемый набор параметров, который при необходимости можно скорректировать вручную.</span>
         </label>
 
         <label>Тип модели
@@ -54,7 +54,7 @@
             <option value="linear">linear</option>
             <option value="mlp" selected>mlp</option>
           </select>
-          <span class="hint">Здесь выбирается именно структура модели: точная формула, линейная модель или многослойная нейросеть.</span>
+          <span class="hint">В данном поле задается структура модели: аналитическая формула, линейная модель либо многослойная нейронная сеть.</span>
         </label>
 
         <label>Оптимизатор
@@ -63,17 +63,17 @@
             <option value="sgd">sgd</option>
             <option value="rmsprop">rmsprop</option>
           </select>
-          <span class="hint">Это уже именно метод оптимизации: алгоритм, по которому сеть обновляет веса. Для `formula` оптимизатор не используется.</span>
+          <span class="hint">В данном поле выбирается алгоритм оптимизации, по которому обучаемая модель обновляет параметры. Для `formula` оптимизатор не применяется.</span>
         </label>
 
         <label>Momentum для SGD
           <input type="number" step="0.05" min="0" max="0.99" id="momentum" value="0.0">
-          <span class="hint">Используется только для `sgd`. Позволяет учитывать направление предыдущих шагов и часто ускоряет сходимость.</span>
+          <span class="hint">Параметр используется только для `sgd`. Он учитывает направление предыдущих шагов и в ряде случаев ускоряет сходимость.</span>
         </label>
 
         <label>Скрытые слои через запятую
           <input type="text" name="hidden_layers" id="hidden_layers" value="32,32">
-          <span class="hint">Каждое число это количество нейронов в одном скрытом слое. Например `32,32` значит два слоя по 32 нейрона.</span>
+          <span class="hint">Каждое число соответствует количеству нейронов в одном скрытом слое. Например, запись `32,32` означает два скрытых слоя по 32 нейрона.</span>
         </label>
 
         <label>Функция активации
@@ -82,28 +82,28 @@
             <option value="tanh">tanh</option>
             <option value="sigmoid">sigmoid</option>
           </select>
-          <span class="hint">Активация делает сеть нелинейной. Для начала лучше всего подходит `relu`.</span>
+          <span class="hint">Функция активации вводит нелинейность в модель. В качестве стартового варианта обычно рекомендуется `relu`.</span>
         </label>
 
         <div class="two-col">
           <label>Эпохи
             <input type="number" name="epochs" id="epochs" value="200" min="1">
-            <span class="hint">Сколько раз сеть проходит обучение по данным. Больше эпох обычно дает лучшее качество, но дольше считает.</span>
+            <span class="hint">Число эпох определяет, сколько раз модель проходит по обучающей выборке. Увеличение этого значения нередко улучшает качество, но увеличивает время вычисления.</span>
           </label>
           <label>Batch size
             <input type="number" name="batch_size" id="batch_size" value="64" min="1">
-            <span class="hint">Размер пачки примеров за один шаг обновления весов. Меньше значение чаще обновляет веса, больше значение стабильнее.</span>
+            <span class="hint">Размер батча определяет число примеров, используемых за один шаг обновления параметров. Меньшие значения дают более частые обновления, большие — более сглаженное поведение.</span>
           </label>
         </div>
 
         <div class="two-col">
           <label>Learning rate
             <input type="number" step="0.0001" name="learning_rate" id="learning_rate" value="0.001" min="0.0001">
-            <span class="hint">Скорость обучения. Если слишком большая, сеть может прыгать и не сходиться. Если слишком маленькая, учится медленно.</span>
+            <span class="hint">Скорость обучения определяет размер шага оптимизации. При чрезмерно большом значении обучение может быть неустойчивым, при слишком малом — чрезмерно медленным.</span>
           </label>
           <label>Train samples
             <input type="number" name="train_samples" id="train_samples" value="5000" min="100">
-            <span class="hint">Сколько примеров используется для обучения. Больше данных обычно помогает модели обобщать лучше.</span>
+            <span class="hint">Размер обучающей выборки. Увеличение числа примеров обычно улучшает способность модели к обобщению.</span>
           </label>
         </div>
 
@@ -112,37 +112,37 @@
             <option value="false" selected>Нет</option>
             <option value="true">Да</option>
           </select>
-          <span class="hint">Нормализация приводит координаты к более удобному масштабу перед обучением. Это полезно как отдельная фича для сравнения стабильности и качества модели.</span>
+          <span class="hint">Нормализация приводит входные признаки к более удобному масштабу перед обучением. Данный фактор целесообразно рассматривать отдельно при анализе устойчивости и качества модели.</span>
         </label>
 
         <div class="two-col">
           <label>Test samples
             <input type="number" name="test_samples" id="test_samples" value="1000" min="100">
-            <span class="hint">Сколько примеров используется только для проверки качества. На этих данных сеть не учится.</span>
+            <span class="hint">Размер тестовой выборки. Эти данные используются только для оценки качества и не участвуют в обучении модели.</span>
           </label>
           <label>Перегенерировать данные
             <select name="regenerate_data" id="regenerate_data">
               <option value="true" selected>Да</option>
               <option value="false">Нет</option>
             </select>
-            <span class="hint">Если выбрать "Да", будет создан новый случайный датасет. Если "Нет", используются уже сохраненные данные.</span>
+            <span class="hint">При выборе значения «Да» перед запуском будет сформирован новый случайный датасет. При значении «Нет» будут использованы ранее сохраненные данные.</span>
           </label>
         </div>
 
         <div class="two-col">
           <label>Минимум координат
             <input type="number" step="0.5" name="coord_min" id="coord_min" value="-10">
-            <span class="hint">Нижняя граница координат случайных точек.</span>
+            <span class="hint">Нижняя граница диапазона случайно генерируемых координат.</span>
           </label>
           <label>Максимум координат
             <input type="number" step="0.5" name="coord_max" id="coord_max" value="10">
-            <span class="hint">Верхняя граница координат случайных точек.</span>
+            <span class="hint">Верхняя граница диапазона случайно генерируемых координат.</span>
           </label>
         </div>
 
         <div class="action-row">
           <button type="submit" class="primary">Запустить обучение</button>
-          <button type="button" id="compare-button" class="secondary">Сравнить методы</button>
+          <button type="button" id="compare-button" class="secondary">Сопоставить типы моделей</button>
         </div>
         <div class="action-row action-row--secondary">
           <button type="button" id="compare-normalization-button" class="secondary">Сравнить нормализацию</button>
@@ -150,10 +150,10 @@
         <div class="action-row action-row--secondary">
           <button type="button" id="compare-optimizers-button" class="secondary">Сравнить методы обучения</button>
         </div>
-        <p id="status" class="status">Ожидание запуска.</p>
+        <p id="status" class="status">Система готова к запуску вычислительного эксперимента.</p>
         <div class="progress-wrap" aria-hidden="true">
           <div class="progress-meta">
-            <span id="progress-label">Прогресс обучения</span>
+            <span id="progress-label">Ход обучения</span>
             <span id="progress-value">0%</span>
           </div>
           <div class="progress-track">
@@ -163,64 +163,64 @@
       </form>
 
       <section class="panel">
-        <h2>Метрики</h2>
-        <p class="section-note">Ниже показано, насколько сеть ошибается. Чем меньше значения, тем лучше модель приближает настоящее расстояние.</p>
+        <h2>Метрики качества</h2>
+        <p class="section-note">В данном блоке представлены численные показатели качества модели. Чем меньше значения метрик ошибки, тем точнее модель аппроксимирует истинное расстояние.</p>
         <div id="metrics" class="metrics-grid"></div>
         <div class="metric-guide">
-          <p><strong>MAE</strong> — средняя абсолютная ошибка. Удобная метрика для объяснения: в среднем на сколько единиц расстояния сеть ошибается.</p>
-          <p><strong>MSE</strong> — средний квадрат ошибки. Сильнее штрафует большие промахи.</p>
-          <p><strong>RMSE</strong> — корень из MSE. По смыслу похож на обычную ошибку в тех же единицах, что и расстояние.</p>
-          <p><strong>Max Abs Error</strong> — самая большая ошибка на тестовой выборке.</p>
+          <p><strong>MAE</strong> — средняя абсолютная ошибка. Данная метрика показывает, на сколько единиц расстояния модель ошибается в среднем.</p>
+          <p><strong>MSE</strong> — средний квадрат ошибки. Эта метрика сильнее штрафует крупные отклонения.</p>
+          <p><strong>RMSE</strong> — квадратный корень из MSE. По смыслу он близок к обычной ошибке в тех же единицах, что и расстояние.</p>
+          <p><strong>Max Abs Error</strong> — максимальная абсолютная ошибка на тестовой выборке.</p>
         </div>
       </section>
     </section>
 
     <section class="grid">
       <section class="panel">
-        <h2>Сравнение методов</h2>
-        <p class="section-note">Этот блок нужен для защиты или демонстрации. Он показывает, насколько сильно отличаются `formula`, `linear` и `mlp` на одинаковых данных.</p>
+        <h2>Сопоставление типов моделей</h2>
+        <p class="section-note">В данном блоке сопоставляются `formula`, `linear` и `mlp` при работе на одинаковых данных, что позволяет оценить различия между аналитической, линейной и нелинейной моделями.</p>
         <div id="compare-results" class="compare-grid"></div>
       </section>
       <section class="panel">
-        <h2>Сравнение нормализации</h2>
-        <p class="section-note">Этот блок показывает, как меняется качество одной и той же модели, если обучать ее без нормализации входов и с нормализацией.</p>
+        <h2>Сопоставление режимов нормализации</h2>
+        <p class="section-note">В данном блоке анализируется, как изменяется качество одной и той же модели при обучении без нормализации входов и при обучении с нормализацией.</p>
         <div id="normalization-results" class="compare-grid compare-grid--two"></div>
       </section>
     </section>
 
     <section class="grid">
       <section class="panel">
-        <h2>Сравнение методов обучения</h2>
-        <p class="section-note">Здесь сравниваются именно алгоритмы оптимизации: `sgd`, `adam`, `rmsprop`. Это помогает оценить, какой способ обучения лучше сходится на одной и той же архитектуре.</p>
+        <h2>Сопоставление методов оптимизации</h2>
+        <p class="section-note">В данном блоке сравниваются алгоритмы оптимизации `sgd`, `adam` и `rmsprop`, что позволяет оценить, какой метод обучения обеспечивает более устойчивую и быструю сходимость на одной и той же архитектуре.</p>
         <div id="optimizer-results" class="compare-grid"></div>
       </section>
     </section>
 
     <section class="grid">
       <section class="panel">
-        <h2>Кривая обучения</h2>
-        <p class="section-note">Показывает, как уменьшается ошибка на обучении по эпохам. Если линия идет вниз, сеть учится.</p>
+        <h2>Кривая изменения функции потерь</h2>
+        <p class="section-note">График отражает динамику уменьшения ошибки на обучающей выборке по эпохам. Устойчивое снижение кривой обычно свидетельствует о корректном ходе обучения.</p>
         <svg id="loss-chart" class="chart" viewBox="0 0 520 280"></svg>
       </section>
     </section>
 
     <section class="grid">
       <section class="panel">
-        <h2>Истинное vs предсказанное</h2>
-        <p class="section-note">Каждая точка — один тестовый пример. Чем ближе точки к диагонали, тем точнее предсказания.</p>
+        <h2>Сопоставление истинных и предсказанных значений</h2>
+        <p class="section-note">Каждая точка соответствует одному примеру тестовой выборки. Чем ближе точки располагаются к диагонали, тем выше точность предсказаний модели.</p>
         <svg id="scatter-chart" class="chart" viewBox="0 0 520 280"></svg>
       </section>
       <section class="panel">
-        <h2>Гистограмма ошибок</h2>
-        <p class="section-note">Показывает, как часто встречаются маленькие и большие ошибки. Хорошая модель имеет много столбцов слева, рядом с нулем.</p>
+        <h2>Распределение абсолютной ошибки</h2>
+        <p class="section-note">Гистограмма показывает, как часто встречаются малые и большие ошибки. Для качественной модели характерна концентрация значений вблизи нуля.</p>
         <svg id="error-chart" class="chart" viewBox="0 0 520 280"></svg>
       </section>
       <section class="panel">
-        <h2>Ручной прогноз</h2>
-        <p class="section-note">После обучения можно вручную ввести две точки и посмотреть, какое расстояние предсказывает сеть.</p>
+        <h2>Ручной расчет прогноза</h2>
+        <p class="section-note">После обучения Вы можете вручную задать две точки и получить прогноз модели, точное значение расстояния и величину ошибки.</p>
         <form id="predict-form" class="predict-form">
           <div class="point-block">
-            <h3>Точка 1</h3>
+            <h3>Первая точка</h3>
             <div class="three-col">
               <input type="number" step="0.1" id="p1x" value="0">
               <input type="number" step="0.1" id="p1y" value="0">
@@ -228,22 +228,22 @@
             </div>
           </div>
           <div class="point-block">
-            <h3>Точка 2</h3>
+            <h3>Вторая точка</h3>
             <div class="three-col">
               <input type="number" step="0.1" id="p2x" value="1">
               <input type="number" step="0.1" id="p2y" value="2">
               <input type="number" step="0.1" id="p2z" value="2">
             </div>
           </div>
-          <button type="submit" class="secondary">Сделать прогноз</button>
-          <p id="predict-result" class="status">Сначала обучи или загрузи модель.</p>
+          <button type="submit" class="secondary">Вычислить прогноз</button>
+          <p id="predict-result" class="status">Перед выполнением расчета необходимо обучить или загрузить модель.</p>
         </form>
       </section>
     </section>
 
     <section class="panel">
-      <h2>Примеры предсказаний</h2>
-      <p class="section-note">Таблица показывает несколько примеров из тестовой выборки. Смотри, насколько прогноз отличается от истинного значения.</p>
+      <h2>Примеры предсказаний на тестовой выборке</h2>
+      <p class="section-note">В таблице представлены отдельные примеры из тестовой выборки, что позволяет сопоставить истинные значения, прогнозы модели и соответствующие ошибки.</p>
       <div class="table-wrap">
         <table>
           <thead>
