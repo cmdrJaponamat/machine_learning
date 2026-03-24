@@ -27,6 +27,7 @@ pip install -e .
 python -m distance_nn.data_gen
 python -m distance_nn.train
 python -m distance_nn.compare
+python -m distance_nn.demo
 python -m distance_nn.predict --point1 0 0 0 --point2 1 2 2
 python -m distance_nn.visualize
 ```

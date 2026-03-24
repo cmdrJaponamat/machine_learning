@@ -27,16 +27,17 @@ def train_torch_model(
     model: nn.Module,
     train_features: torch.Tensor,
     train_targets: torch.Tensor,
+    train_config: dict,
 ) -> tuple[nn.Module, list[float]]:
     dataset = TensorDataset(train_features, train_targets)
-    loader = DataLoader(dataset, batch_size=TRAIN_CONFIG["batch_size"], shuffle=True)
+    loader = DataLoader(dataset, batch_size=train_config["batch_size"], shuffle=True)
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=TRAIN_CONFIG["learning_rate"])
+    optimizer = torch.optim.Adam(model.parameters(), lr=train_config["learning_rate"])
     loss_fn = nn.MSELoss()
     losses: list[float] = []
 
     model.train()
-    for _ in range(TRAIN_CONFIG["epochs"]):
+    for _ in range(train_config["epochs"]):
         epoch_loss = 0.0
         for batch_features, batch_targets in loader:
             optimizer.zero_grad()
@@ -75,7 +76,7 @@ def run_training(train_config: dict, persist_artifacts: bool = True) -> dict:
         losses: list[float] = []
     elif method == "linear":
         model = nn.Linear(MODEL_CONFIG["input_size"], MODEL_CONFIG["output_size"])
-        model, losses = train_torch_model(model, train_features, train_targets)
+        model, losses = train_torch_model(model, train_features, train_targets, train_config)
         model.eval()
         with torch.no_grad():
             predictions = model(test_features)
@@ -96,7 +97,7 @@ def run_training(train_config: dict, persist_artifacts: bool = True) -> dict:
             ensure_parent(train_config["model_path"])
             torch.save(model.state_dict(), train_config["model_path"])
     elif method == "mlp":
-        model, losses = train_torch_model(build_model(), train_features, train_targets)
+        model, losses = train_torch_model(build_model(), train_features, train_targets, train_config)
         model.eval()
         with torch.no_grad():
             predictions = model(test_features)
