@@ -10,7 +10,8 @@ const normalizationResultsEl = document.getElementById("normalization-results");
 const lossChart = document.getElementById("loss-chart");
 const scatterChart = document.getElementById("scatter-chart");
 const errorChart = document.getElementById("error-chart");
-const methodSelect = document.getElementById("method");
+const modelTypeSelect = document.getElementById("model_type");
+const optimizerSelect = document.getElementById("optimizer");
 const hiddenLayersInput = document.getElementById("hidden_layers");
 const activationSelect = document.getElementById("activation");
 const presetSelect = document.getElementById("preset");
@@ -19,7 +20,8 @@ const compareNormalizationButton = document.getElementById("compare-normalizatio
 
 const presets = {
   demo: {
-    method: "mlp",
+    model_type: "mlp",
+    optimizer: "adam",
     hidden_layers: "32,32",
     activation: "relu",
     epochs: 120,
@@ -30,7 +32,8 @@ const presets = {
     normalize_features: "false",
   },
   fast: {
-    method: "mlp",
+    model_type: "mlp",
+    optimizer: "adam",
     hidden_layers: "16,16",
     activation: "relu",
     epochs: 40,
@@ -41,7 +44,8 @@ const presets = {
     normalize_features: "false",
   },
   accurate: {
-    method: "mlp",
+    model_type: "mlp",
+    optimizer: "adam",
     hidden_layers: "64,64,32",
     activation: "relu",
     epochs: 220,
@@ -52,7 +56,8 @@ const presets = {
     normalize_features: "true",
   },
   linear: {
-    method: "linear",
+    model_type: "linear",
+    optimizer: "adam",
     hidden_layers: "32,32",
     activation: "relu",
     epochs: 120,
@@ -317,14 +322,15 @@ function renderNormalizationResults(results) {
 }
 
 function toggleMlpFields() {
-  const isMlp = methodSelect.value === "mlp";
+  const isMlp = modelTypeSelect.value === "mlp";
   hiddenLayersInput.disabled = !isMlp;
   activationSelect.disabled = !isMlp;
 }
 
 function buildPayload() {
   return {
-    method: document.getElementById("method").value,
+    model_type: document.getElementById("model_type").value,
+    optimizer: document.getElementById("optimizer").value,
     hidden_layers: parseLayers(document.getElementById("hidden_layers").value),
     activation: document.getElementById("activation").value,
     epochs: Number(document.getElementById("epochs").value),
@@ -342,7 +348,8 @@ function buildPayload() {
 function applyPreset() {
   const preset = presets[presetSelect.value];
   if (!preset) return;
-  setFieldValue("method", preset.method);
+  setFieldValue("model_type", preset.model_type);
+  setFieldValue("optimizer", preset.optimizer);
   setFieldValue("hidden_layers", preset.hidden_layers);
   setFieldValue("activation", preset.activation);
   setFieldValue("epochs", preset.epochs);
@@ -379,7 +386,7 @@ async function train(event) {
     drawScatterChart(scatterChart, data.chart_data.scatter);
     drawHistogram(errorChart, data.chart_data.errors);
   });
-  statusEl.textContent = `Готово: ${data.method}, средняя ошибка MAE = ${data.test_metrics.mae.toFixed(4)}`;
+  statusEl.textContent = `Готово: ${data.model_type}, средняя ошибка MAE = ${data.test_metrics.mae.toFixed(4)}`;
 }
 
 async function compareMethods() {
@@ -452,7 +459,7 @@ function seedCharts() {
 
 form.addEventListener("submit", train);
 predictForm.addEventListener("submit", predict);
-methodSelect.addEventListener("change", toggleMlpFields);
+modelTypeSelect.addEventListener("change", toggleMlpFields);
 presetSelect.addEventListener("change", applyPreset);
 compareButton.addEventListener("click", compareMethods);
 compareNormalizationButton.addEventListener("click", compareNormalization);

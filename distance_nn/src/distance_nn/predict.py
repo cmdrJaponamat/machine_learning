@@ -18,10 +18,10 @@ def build_parser() -> argparse.ArgumentParser:
 def load_model() -> tuple[nn.Module, dict]:
     metrics = load_json(TRAIN_CONFIG["metrics_path"])
     model_config = metrics.get("model_config", {})
-    method = metrics.get("method")
-    if method == "formula":
+    model_type = metrics.get("model_type", metrics.get("method"))
+    if model_type == "formula":
         raise RuntimeError("Для метода formula отдельная модель не сохраняется. Переключи method на linear или mlp.")
-    if method == "linear":
+    if model_type == "linear":
         model = nn.Linear(model_config["input_size"], model_config["output_size"])
     else:
         model = DistanceMLP(

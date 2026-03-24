@@ -20,7 +20,8 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 class TrainRequest(BaseModel):
-    method: str = "mlp"
+    model_type: str = "mlp"
+    optimizer: str = "adam"
     epochs: int = 200
     learning_rate: float = 0.001
     batch_size: int = 64
@@ -41,14 +42,15 @@ class PredictRequest(BaseModel):
 
 def build_configs(payload: TrainRequest) -> tuple[dict, dict, dict]:
     train_config = deepcopy(TRAIN_CONFIG)
-    train_config["method"] = payload.method
+    train_config["model_type"] = payload.model_type
+    train_config["optimizer"] = payload.optimizer
     train_config["epochs"] = payload.epochs
     train_config["learning_rate"] = payload.learning_rate
     train_config["batch_size"] = payload.batch_size
     train_config["normalize_features"] = payload.normalize_features
 
     model_config = deepcopy(MODEL_CONFIG)
-    model_config["hidden_layers"] = payload.hidden_layers if payload.method == "mlp" else []
+    model_config["hidden_layers"] = payload.hidden_layers if payload.model_type == "mlp" else []
     model_config["activation"] = payload.activation
 
     data_config = deepcopy(DATA_CONFIG)
@@ -73,7 +75,8 @@ def theory() -> FileResponse:
 def defaults() -> dict:
     return {
         "train_config": {
-            "method": TRAIN_CONFIG["method"],
+            "model_type": TRAIN_CONFIG.get("model_type", "mlp"),
+            "optimizer": TRAIN_CONFIG.get("optimizer", "adam"),
             "epochs": TRAIN_CONFIG["epochs"],
             "learning_rate": TRAIN_CONFIG["learning_rate"],
             "batch_size": TRAIN_CONFIG["batch_size"],
@@ -111,7 +114,7 @@ def compare_endpoint(payload: TrainRequest) -> dict:
     results: dict[str, dict] = {}
 
     for method in ("formula", "linear", "mlp"):
-        method_payload = payload.model_copy(update={"method": method})
+        method_payload = payload.model_copy(update={"model_type": method})
         train_config, model_config, current_data_config = build_configs(method_payload)
         metrics = run_training(
             train_config=train_config,
@@ -152,7 +155,7 @@ def compare_normalization_endpoint(payload: TrainRequest) -> dict:
 
     return {
         "results": results,
-        "method": payload.method,
+        "model_type": payload.model_type,
     }
 
 

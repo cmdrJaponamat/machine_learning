@@ -48,13 +48,21 @@
           <span class="hint">Пресет сразу подставляет разумные параметры. После выбора можно вручную донастроить поля ниже.</span>
         </label>
 
-        <label>Метод
-          <select name="method" id="method">
+        <label>Тип модели
+          <select name="model_type" id="model_type">
             <option value="formula">formula</option>
             <option value="linear">linear</option>
             <option value="mlp" selected>mlp</option>
           </select>
-          <span class="hint">`formula` считает точное расстояние по формуле, `linear` показывает слабый baseline, `mlp` это настоящая нейросеть.</span>
+          <span class="hint">Здесь выбирается именно структура модели: точная формула, линейная модель или многослойная нейросеть.</span>
+        </label>
+
+        <label>Оптимизатор
+          <select name="optimizer" id="optimizer">
+            <option value="adam" selected>adam</option>
+            <option value="sgd">sgd</option>
+          </select>
+          <span class="hint">Здесь выбирается способ обновления весов при обучении. Для `formula` оптимизатор не используется.</span>
         </label>
 
         <label>Скрытые слои через запятую

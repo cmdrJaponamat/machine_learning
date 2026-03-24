@@ -11,7 +11,8 @@ from distance_nn.utils import dataframe_to_tensors, ensure_parent, load_datafram
 def load_trained_model() -> nn.Module:
     metrics = load_json(TRAIN_CONFIG["metrics_path"])
     model_config = metrics.get("model_config", {})
-    if metrics["method"] == "linear":
+    model_type = metrics.get("model_type", metrics.get("method"))
+    if model_type == "linear":
         model = nn.Linear(
             model_config.get("input_size", 6),
             model_config.get("output_size", 1),
@@ -31,7 +32,8 @@ def load_trained_model() -> nn.Module:
 
 def main() -> None:
     metrics = load_json(TRAIN_CONFIG["metrics_path"])
-    if metrics["method"] == "formula":
+    model_type = metrics.get("model_type", metrics.get("method"))
+    if model_type == "formula":
         print("Для метода formula графики не нужны: это точное вычисление по формуле.")
         return
 

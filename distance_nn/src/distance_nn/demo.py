@@ -28,7 +28,7 @@ def main() -> None:
     current_config = deepcopy(TRAIN_CONFIG)
     metrics = run_training(current_config, persist_artifacts=True)
     print()
-    print(f"Метод: {metrics['method']}")
+    print(f"Тип модели: {metrics['model_type']}")
     print(f"Размер train: {DATA_CONFIG['train_samples']}")
     print(f"Размер test: {DATA_CONFIG['test_samples']}")
     print(f"MAE: {metrics['test_metrics']['mae']:.6f}")

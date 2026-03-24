@@ -39,7 +39,13 @@ def train_torch_model(
     dataset = TensorDataset(train_features, train_targets)
     loader = DataLoader(dataset, batch_size=train_config["batch_size"], shuffle=True)
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=train_config["learning_rate"])
+    optimizer_name = train_config.get("optimizer", "adam")
+    if optimizer_name == "adam":
+        optimizer = torch.optim.Adam(model.parameters(), lr=train_config["learning_rate"])
+    elif optimizer_name == "sgd":
+        optimizer = torch.optim.SGD(model.parameters(), lr=train_config["learning_rate"])
+    else:
+        raise ValueError(f"Unsupported optimizer: {optimizer_name}")
     loss_fn = nn.MSELoss()
     losses: list[float] = []
 
@@ -130,20 +136,20 @@ def run_training(
         }
 
     metrics: dict = {}
-    method = train_config["method"]
+    model_type = train_config["model_type"]
 
-    if method == "formula":
+    if model_type == "formula":
         predictions = formula_baseline(test_features)
-        metrics["method"] = "formula"
+        metrics["model_type"] = "formula"
         metrics["test_metrics"] = compute_metrics(predictions, test_targets)
         losses: list[float] = []
-    elif method == "linear":
+    elif model_type == "linear":
         model = nn.Linear(current_model_config["input_size"], current_model_config["output_size"])
         model, losses = train_torch_model(model, train_features, train_targets, train_config)
         model.eval()
         with torch.no_grad():
             predictions = model(test_features)
-        metrics["method"] = "linear"
+        metrics["model_type"] = "linear"
         metrics["model_config"] = {
             "input_size": current_model_config["input_size"],
             "hidden_layers": [],
@@ -159,12 +165,12 @@ def run_training(
         if persist_artifacts:
             ensure_parent(train_config["model_path"])
             torch.save(model.state_dict(), train_config["model_path"])
-    elif method == "mlp":
+    elif model_type == "mlp":
         model, losses = train_torch_model(build_model(current_model_config), train_features, train_targets, train_config)
         model.eval()
         with torch.no_grad():
             predictions = model(test_features)
-        metrics["method"] = "mlp"
+        metrics["model_type"] = "mlp"
         metrics["model_config"] = current_model_config
         metrics["train_config"] = {
             key: value for key, value in train_config.items() if key not in {"model_path", "metrics_path"}
@@ -176,7 +182,7 @@ def run_training(
             ensure_parent(train_config["model_path"])
             torch.save(model.state_dict(), train_config["model_path"])
     else:
-        raise ValueError(f"Unsupported method: {method}")
+        raise ValueError(f"Unsupported model_type: {model_type}")
 
     metrics["visualization_paths"] = {key: str(value) for key, value in VISUALIZATION_CONFIG.items()}
     metrics["data_config"] = {
@@ -203,7 +209,7 @@ def run_training(
     if persist_artifacts:
         save_json(train_config["metrics_path"], metrics)
         print(f"metrics saved to {train_config['metrics_path']}")
-        if method in {"mlp", "linear"}:
+        if model_type in {"mlp", "linear"}:
             print(f"model saved to {train_config['model_path']}")
             print(f"final loss: {losses[-1]:.6f}")
         print(metrics["test_metrics"])
