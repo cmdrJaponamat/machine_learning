@@ -35,6 +35,7 @@ def train_torch_model(
     train_features: torch.Tensor,
     train_targets: torch.Tensor,
     train_config: dict,
+    progress_callback=None,
 ) -> tuple[nn.Module, list[float]]:
     dataset = TensorDataset(train_features, train_targets)
     loader = DataLoader(dataset, batch_size=train_config["batch_size"], shuffle=True)
@@ -50,7 +51,8 @@ def train_torch_model(
     losses: list[float] = []
 
     model.train()
-    for _ in range(train_config["epochs"]):
+    total_epochs = train_config["epochs"]
+    for epoch_index in range(total_epochs):
         epoch_loss = 0.0
         for batch_features, batch_targets in loader:
             optimizer.zero_grad()
@@ -60,7 +62,10 @@ def train_torch_model(
             optimizer.step()
             epoch_loss += loss.item()
 
-        losses.append(epoch_loss / len(loader))
+        current_loss = epoch_loss / len(loader)
+        losses.append(current_loss)
+        if progress_callback is not None:
+            progress_callback(epoch_index + 1, total_epochs, current_loss)
 
     return model, losses
 
@@ -112,6 +117,7 @@ def run_training(
     data_config: dict | None = None,
     persist_artifacts: bool = True,
     regenerate_data: bool = False,
+    progress_callback=None,
 ) -> dict:
     current_model_config = model_config or MODEL_CONFIG
     current_data_config = data_config or DATA_CONFIG
@@ -145,7 +151,13 @@ def run_training(
         losses: list[float] = []
     elif model_type == "linear":
         model = nn.Linear(current_model_config["input_size"], current_model_config["output_size"])
-        model, losses = train_torch_model(model, train_features, train_targets, train_config)
+        model, losses = train_torch_model(
+            model,
+            train_features,
+            train_targets,
+            train_config,
+            progress_callback=progress_callback,
+        )
         model.eval()
         with torch.no_grad():
             predictions = model(test_features)
@@ -166,7 +178,13 @@ def run_training(
             ensure_parent(train_config["model_path"])
             torch.save(model.state_dict(), train_config["model_path"])
     elif model_type == "mlp":
-        model, losses = train_torch_model(build_model(current_model_config), train_features, train_targets, train_config)
+        model, losses = train_torch_model(
+            build_model(current_model_config),
+            train_features,
+            train_targets,
+            train_config,
+            progress_callback=progress_callback,
+        )
         model.eval()
         with torch.no_grad():
             predictions = model(test_features)

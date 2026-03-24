@@ -6,6 +6,9 @@ const metricsEl = document.getElementById("metrics");
 const previewBody = document.getElementById("preview-body");
 const compareResultsEl = document.getElementById("compare-results");
 const normalizationResultsEl = document.getElementById("normalization-results");
+const progressBar = document.getElementById("progress-bar");
+const progressValue = document.getElementById("progress-value");
+const progressLabel = document.getElementById("progress-label");
 
 const lossChart = document.getElementById("loss-chart");
 const scatterChart = document.getElementById("scatter-chart");
@@ -17,6 +20,7 @@ const activationSelect = document.getElementById("activation");
 const presetSelect = document.getElementById("preset");
 const compareButton = document.getElementById("compare-button");
 const compareNormalizationButton = document.getElementById("compare-normalization-button");
+let activeJobPoll = null;
 
 const presets = {
   demo: {
@@ -78,6 +82,13 @@ function parseLayers(raw) {
 
 function setFieldValue(id, value) {
   document.getElementById(id).value = value;
+}
+
+function setProgress(percent, label = "Прогресс обучения") {
+  const normalized = Math.max(0, Math.min(100, percent));
+  progressBar.style.width = `${normalized}%`;
+  progressValue.textContent = `${normalized}%`;
+  progressLabel.textContent = label;
 }
 
 function svgClear(svg) {
@@ -363,7 +374,8 @@ function applyPreset() {
 
 async function train(event) {
   event.preventDefault();
-  statusEl.textContent = "Идет обучение. Во время расчета интерфейс может ждать ответ 2-10 секунд.";
+  statusEl.textContent = "Задача обучения создана.";
+  setProgress(0, "Подготовка");
 
   const payload = buildPayload();
 
@@ -374,19 +386,54 @@ async function train(event) {
   });
   const data = await response.json();
 
-  if (!response.ok || data.error) {
+  if (!response.ok || data.error || !data.job_id) {
     statusEl.textContent = data.error || "Ошибка при обучении.";
     return;
   }
+  statusEl.textContent = "Обучение запущено.";
 
-  renderMetrics(data.test_metrics);
-  renderPreview(data.prediction_preview);
-  requestAnimationFrame(() => {
-    drawLineChart(lossChart, data.chart_data.losses);
-    drawScatterChart(scatterChart, data.chart_data.scatter);
-    drawHistogram(errorChart, data.chart_data.errors);
-  });
-  statusEl.textContent = `Готово: ${data.model_type}, средняя ошибка MAE = ${data.test_metrics.mae.toFixed(4)}`;
+  if (activeJobPoll) {
+    clearInterval(activeJobPoll);
+  }
+
+  activeJobPoll = setInterval(async () => {
+    const pollResponse = await fetch(`/api/train-status/${data.job_id}`);
+    const pollData = await pollResponse.json();
+
+    if (pollData.status === "running") {
+      const label = pollData.current_epoch
+        ? `Эпоха ${pollData.current_epoch} из ${pollData.total_epochs}`
+        : "Обучение";
+      setProgress(pollData.progress ?? 0, label);
+      statusEl.textContent = pollData.current_loss != null
+        ? `Идет обучение. Текущий loss = ${pollData.current_loss.toFixed(4)}`
+        : "Идет обучение...";
+      return;
+    }
+
+    if (pollData.status === "done") {
+      clearInterval(activeJobPoll);
+      activeJobPoll = null;
+      setProgress(100, "Обучение завершено");
+      const result = pollData.result;
+      renderMetrics(result.test_metrics);
+      renderPreview(result.prediction_preview);
+      requestAnimationFrame(() => {
+        drawLineChart(lossChart, result.chart_data.losses);
+        drawScatterChart(scatterChart, result.chart_data.scatter);
+        drawHistogram(errorChart, result.chart_data.errors);
+      });
+      statusEl.textContent = `Готово: ${result.model_type}, средняя ошибка MAE = ${result.test_metrics.mae.toFixed(4)}`;
+      return;
+    }
+
+    if (pollData.status === "error" || pollData.status === "not_found") {
+      clearInterval(activeJobPoll);
+      activeJobPoll = null;
+      statusEl.textContent = pollData.error || "Ошибка при обучении.";
+      setProgress(0, "Ошибка");
+    }
+  }, 500);
 }
 
 async function compareMethods() {
@@ -455,6 +502,7 @@ function seedCharts() {
   drawMessage(lossChart, "Запусти обучение, чтобы увидеть loss.");
   drawMessage(scatterChart, "Запусти обучение, чтобы увидеть scatter.");
   drawMessage(errorChart, "Запусти обучение, чтобы увидеть ошибки.");
+  setProgress(0, "Прогресс обучения");
 }
 
 form.addEventListener("submit", train);

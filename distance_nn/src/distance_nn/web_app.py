@@ -1,5 +1,7 @@
 from copy import deepcopy
 from pathlib import Path
+from threading import Lock, Thread
+from uuid import uuid4
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -17,6 +19,8 @@ STATIC_DIR = BASE_DIR / "web"
 
 app = FastAPI(title="Distance NN Web")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+JOB_STORE: dict[str, dict] = {}
+JOB_LOCK = Lock()
 
 
 class TrainRequest(BaseModel):
@@ -38,6 +42,52 @@ class TrainRequest(BaseModel):
 class PredictRequest(BaseModel):
     point1: list[float]
     point2: list[float]
+
+
+def set_job(job_id: str, payload: dict) -> None:
+    with JOB_LOCK:
+        if job_id not in JOB_STORE:
+            JOB_STORE[job_id] = {}
+        JOB_STORE[job_id].update(payload)
+
+
+def run_job(job_id: str, payload: TrainRequest) -> None:
+    try:
+        train_config, model_config, data_config = build_configs(payload)
+
+        def on_progress(epoch: int, total_epochs: int, loss: float) -> None:
+            set_job(
+                job_id,
+                {
+                    "status": "running",
+                    "progress": int((epoch / total_epochs) * 100),
+                    "current_epoch": epoch,
+                    "total_epochs": total_epochs,
+                    "current_loss": loss,
+                },
+            )
+
+        set_job(
+            job_id,
+            {
+                "status": "running",
+                "progress": 0,
+                "current_epoch": 0,
+                "total_epochs": train_config["epochs"],
+                "current_loss": None,
+            },
+        )
+        result = run_training(
+            train_config=train_config,
+            model_config=model_config,
+            data_config=data_config,
+            persist_artifacts=True,
+            regenerate_data=payload.regenerate_data,
+            progress_callback=on_progress,
+        )
+        set_job(job_id, {"status": "done", "progress": 100, "result": result})
+    except Exception as exc:
+        set_job(job_id, {"status": "error", "error": str(exc)})
 
 
 def build_configs(payload: TrainRequest) -> tuple[dict, dict, dict]:
@@ -97,15 +147,20 @@ def defaults() -> dict:
 
 @app.post("/api/train")
 def train_endpoint(payload: TrainRequest) -> dict:
-    train_config, model_config, data_config = build_configs(payload)
+    job_id = str(uuid4())
+    set_job(job_id, {"status": "queued", "progress": 0})
+    thread = Thread(target=run_job, args=(job_id, payload), daemon=True)
+    thread.start()
+    return {"job_id": job_id}
 
-    return run_training(
-        train_config=train_config,
-        model_config=model_config,
-        data_config=data_config,
-        persist_artifacts=True,
-        regenerate_data=payload.regenerate_data,
-    )
+
+@app.get("/api/train-status/{job_id}")
+def train_status(job_id: str) -> dict:
+    with JOB_LOCK:
+        job = JOB_STORE.get(job_id)
+    if job is None:
+        return {"status": "not_found", "error": "job not found"}
+    return job
 
 
 @app.post("/api/compare")
