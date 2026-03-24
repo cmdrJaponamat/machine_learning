@@ -75,7 +75,7 @@ def ensure_datasets(data_config: dict, regenerate: bool = False) -> None:
 def build_chart_data(predictions: torch.Tensor, targets: torch.Tensor, losses: list[float]) -> dict:
     flat_predictions = predictions.squeeze(1)
     flat_targets = targets.squeeze(1)
-    scatter_limit = min(200, len(flat_targets))
+    scatter_limit = min(120, len(flat_targets))
     scatter = [
         {
             "true": float(flat_targets[index].item()),
@@ -84,7 +84,7 @@ def build_chart_data(predictions: torch.Tensor, targets: torch.Tensor, losses: l
         for index in range(scatter_limit)
     ]
     errors = torch.abs(flat_predictions - flat_targets)
-    error_limit = min(300, len(errors))
+    error_limit = min(160, len(errors))
     error_values = [float(errors[index].item()) for index in range(error_limit)]
     return {
         "losses": losses,

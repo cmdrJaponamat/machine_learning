@@ -29,6 +29,7 @@
     <section class="grid">
       <form id="train-form" class="panel controls">
         <h2>Настройки обучения</h2>
+        <p class="section-note">Слева ты задаешь, как именно будет обучаться модель. Если нужен самый понятный режим для демонстрации, начни с `mlp`, `relu`, слоев `32,32` и 100-200 эпох.</p>
 
         <label>Метод
           <select name="method" id="method">
@@ -36,10 +37,12 @@
             <option value="linear">linear</option>
             <option value="mlp" selected>mlp</option>
           </select>
+          <span class="hint">`formula` считает точное расстояние по формуле, `linear` показывает слабый baseline, `mlp` это настоящая нейросеть.</span>
         </label>
 
         <label>Скрытые слои через запятую
           <input type="text" name="hidden_layers" id="hidden_layers" value="32,32">
+          <span class="hint">Каждое число это количество нейронов в одном скрытом слое. Например `32,32` значит два слоя по 32 нейрона.</span>
         </label>
 
         <label>Функция активации
@@ -48,44 +51,53 @@
             <option value="tanh">tanh</option>
             <option value="sigmoid">sigmoid</option>
           </select>
+          <span class="hint">Активация делает сеть нелинейной. Для начала лучше всего подходит `relu`.</span>
         </label>
 
         <div class="two-col">
           <label>Эпохи
             <input type="number" name="epochs" id="epochs" value="200" min="1">
+            <span class="hint">Сколько раз сеть проходит обучение по данным. Больше эпох обычно дает лучшее качество, но дольше считает.</span>
           </label>
           <label>Batch size
             <input type="number" name="batch_size" id="batch_size" value="64" min="1">
+            <span class="hint">Размер пачки примеров за один шаг обновления весов. Меньше значение чаще обновляет веса, больше значение стабильнее.</span>
           </label>
         </div>
 
         <div class="two-col">
           <label>Learning rate
             <input type="number" step="0.0001" name="learning_rate" id="learning_rate" value="0.001" min="0.0001">
+            <span class="hint">Скорость обучения. Если слишком большая, сеть может прыгать и не сходиться. Если слишком маленькая, учится медленно.</span>
           </label>
           <label>Train samples
             <input type="number" name="train_samples" id="train_samples" value="5000" min="100">
+            <span class="hint">Сколько примеров используется для обучения. Больше данных обычно помогает модели обобщать лучше.</span>
           </label>
         </div>
 
         <div class="two-col">
           <label>Test samples
             <input type="number" name="test_samples" id="test_samples" value="1000" min="100">
+            <span class="hint">Сколько примеров используется только для проверки качества. На этих данных сеть не учится.</span>
           </label>
           <label>Перегенерировать данные
             <select name="regenerate_data" id="regenerate_data">
               <option value="true" selected>Да</option>
               <option value="false">Нет</option>
             </select>
+            <span class="hint">Если выбрать "Да", будет создан новый случайный датасет. Если "Нет", используются уже сохраненные данные.</span>
           </label>
         </div>
 
         <div class="two-col">
           <label>Минимум координат
             <input type="number" step="0.5" name="coord_min" id="coord_min" value="-10">
+            <span class="hint">Нижняя граница координат случайных точек.</span>
           </label>
           <label>Максимум координат
             <input type="number" step="0.5" name="coord_max" id="coord_max" value="10">
+            <span class="hint">Верхняя граница координат случайных точек.</span>
           </label>
         </div>
 
@@ -95,17 +107,26 @@
 
       <section class="panel">
         <h2>Метрики</h2>
+        <p class="section-note">Ниже показано, насколько сеть ошибается. Чем меньше значения, тем лучше модель приближает настоящее расстояние.</p>
         <div id="metrics" class="metrics-grid"></div>
+        <div class="metric-guide">
+          <p><strong>MAE</strong> — средняя абсолютная ошибка. Удобная метрика для объяснения: в среднем на сколько единиц расстояния сеть ошибается.</p>
+          <p><strong>MSE</strong> — средний квадрат ошибки. Сильнее штрафует большие промахи.</p>
+          <p><strong>RMSE</strong> — корень из MSE. По смыслу похож на обычную ошибку в тех же единицах, что и расстояние.</p>
+          <p><strong>Max Abs Error</strong> — самая большая ошибка на тестовой выборке.</p>
+        </div>
       </section>
     </section>
 
     <section class="grid">
       <section class="panel">
         <h2>Кривая обучения</h2>
+        <p class="section-note">Показывает, как уменьшается ошибка на обучении по эпохам. Если линия идет вниз, сеть учится.</p>
         <svg id="loss-chart" class="chart" viewBox="0 0 520 280"></svg>
       </section>
       <section class="panel">
         <h2>Истинное vs предсказанное</h2>
+        <p class="section-note">Каждая точка — один тестовый пример. Чем ближе точки к диагонали, тем точнее предсказания.</p>
         <svg id="scatter-chart" class="chart" viewBox="0 0 520 280"></svg>
       </section>
     </section>
@@ -113,10 +134,12 @@
     <section class="grid">
       <section class="panel">
         <h2>Гистограмма ошибок</h2>
+        <p class="section-note">Показывает, как часто встречаются маленькие и большие ошибки. Хорошая модель имеет много столбцов слева, рядом с нулем.</p>
         <svg id="error-chart" class="chart" viewBox="0 0 520 280"></svg>
       </section>
       <section class="panel">
         <h2>Ручной прогноз</h2>
+        <p class="section-note">После обучения можно вручную ввести две точки и посмотреть, какое расстояние предсказывает сеть.</p>
         <form id="predict-form" class="predict-form">
           <div class="point-block">
             <h3>Точка 1</h3>
@@ -142,6 +165,7 @@
 
     <section class="panel">
       <h2>Примеры предсказаний</h2>
+      <p class="section-note">Таблица показывает несколько примеров из тестовой выборки. Смотри, насколько прогноз отличается от истинного значения.</p>
       <div class="table-wrap">
         <table>
           <thead>
