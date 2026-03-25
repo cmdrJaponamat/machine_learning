@@ -34,7 +34,10 @@ TRAIN_CONFIG = {
     "epochs": 200,
     "learning_rate": 0.001,
     "batch_size": 64,
-    "method": "mlp",
+    "model_type": "mlp",
+    "optimizer": "adam",
+    "momentum": 0.0,
+    "normalize_features": False,
     "model_path": OUTPUT_DIR / "model.pt",
     "metrics_path": OUTPUT_DIR / "metrics.json",
 }

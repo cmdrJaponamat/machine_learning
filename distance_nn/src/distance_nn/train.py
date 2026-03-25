@@ -128,6 +128,12 @@ def run_training(
 ) -> dict:
     current_model_config = model_config or MODEL_CONFIG
     current_data_config = data_config or DATA_CONFIG
+    effective_train_config = dict(train_config)
+    if "model_type" not in effective_train_config and "method" in effective_train_config:
+        effective_train_config["model_type"] = effective_train_config["method"]
+    effective_train_config.setdefault("optimizer", "adam")
+    effective_train_config.setdefault("momentum", 0.0)
+    effective_train_config.setdefault("normalize_features", False)
 
     ensure_datasets(current_data_config, regenerate=regenerate_data)
 
@@ -136,7 +142,7 @@ def run_training(
 
     train_features, train_targets = dataframe_to_tensors(train_df)
     test_features, test_targets = dataframe_to_tensors(test_df)
-    normalization_enabled = bool(train_config.get("normalize_features", False))
+    normalization_enabled = bool(effective_train_config.get("normalize_features", False))
     normalization_stats = None
 
     if normalization_enabled:
@@ -149,7 +155,7 @@ def run_training(
         }
 
     metrics: dict = {}
-    model_type = train_config["model_type"]
+    model_type = effective_train_config["model_type"]
 
     if model_type == "formula":
         predictions = formula_baseline(test_features)
@@ -162,7 +168,7 @@ def run_training(
             model,
             train_features,
             train_targets,
-            train_config,
+            effective_train_config,
             progress_callback=progress_callback,
         )
         model.eval()
@@ -176,20 +182,20 @@ def run_training(
             "activation": "none",
         }
         metrics["train_config"] = {
-            key: value for key, value in train_config.items() if key not in {"model_path", "metrics_path"}
+            key: value for key, value in effective_train_config.items() if key not in {"model_path", "metrics_path", "method"}
         }
         metrics["test_metrics"] = compute_metrics(predictions, test_targets)
         metrics["losses"] = losses
 
         if persist_artifacts:
-            ensure_parent(train_config["model_path"])
-            torch.save(model.state_dict(), train_config["model_path"])
+            ensure_parent(effective_train_config["model_path"])
+            torch.save(model.state_dict(), effective_train_config["model_path"])
     elif model_type == "mlp":
         model, losses = train_torch_model(
             build_model(current_model_config),
             train_features,
             train_targets,
-            train_config,
+            effective_train_config,
             progress_callback=progress_callback,
         )
         model.eval()
@@ -198,14 +204,14 @@ def run_training(
         metrics["model_type"] = "mlp"
         metrics["model_config"] = current_model_config
         metrics["train_config"] = {
-            key: value for key, value in train_config.items() if key not in {"model_path", "metrics_path"}
+            key: value for key, value in effective_train_config.items() if key not in {"model_path", "metrics_path", "method"}
         }
         metrics["test_metrics"] = compute_metrics(predictions, test_targets)
         metrics["losses"] = losses
 
         if persist_artifacts:
-            ensure_parent(train_config["model_path"])
-            torch.save(model.state_dict(), train_config["model_path"])
+            ensure_parent(effective_train_config["model_path"])
+            torch.save(model.state_dict(), effective_train_config["model_path"])
     else:
         raise ValueError(f"Unsupported model_type: {model_type}")
 
@@ -232,10 +238,10 @@ def run_training(
     metrics["chart_data"] = build_chart_data(predictions, test_targets, losses)
 
     if persist_artifacts:
-        save_json(train_config["metrics_path"], metrics)
-        print(f"metrics saved to {train_config['metrics_path']}")
+        save_json(effective_train_config["metrics_path"], metrics)
+        print(f"metrics saved to {effective_train_config['metrics_path']}")
         if model_type in {"mlp", "linear"}:
-            print(f"model saved to {train_config['model_path']}")
+            print(f"model saved to {effective_train_config['model_path']}")
             print(f"final loss: {losses[-1]:.6f}")
         print(metrics["test_metrics"])
 
